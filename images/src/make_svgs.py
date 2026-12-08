@@ -108,7 +108,7 @@ class Svg:
 
 
 def address_space():
-    s = Svg(1000, 925, "NUON address space on the Samsung DVD-N501")
+    s = Svg(1000, 945, "NUON address space on the Samsung DVD-N501")
     s.header("NUON address space on the DVD-N501",
              "One 32-bit space seen by every MPE, split between two buses. Not to scale.")
     s.legend(28, 96, [("main", "Main Bus"), ("other", "Other Bus"), ("both", "both buses"),
@@ -128,16 +128,16 @@ def address_space():
           "(see the MPE local memory diagram)"], "known"),
         ("30000000", "3FFFFFFF", 34, "reserved", "Reserved", "", [], None),
         ("40000000", "7FFFFFFF", 92, "main", "Main Bus DRAM", "media memory, 1 GB space",
-         ["SDRAM, 8 MB at 40000000-407FFFFF", "Frame buffers up to 4071C000+; chip and", "bus width not confirmed"], "inferred"),
+         ["NIC12 SDRAM, 8 MB at 40000000-407FFFFF", "16-bit, on the NUON's SDRAM pins;", "frame buffers up to 4071C000+"], "known"),
         ("80000000", "8FFFFFFF", 92, "other", "System Bus DRAM", "256 MB space",
-         ["SDRAM, 8 MB at 80000000-807FFFFF", "BIOS jump table at 80000000,", "BIOS runs at 80785000"], "inferred"),
-        ("90000000", "9FFFFFFF", 50, "other", "System ROM / SRAM 0", "",
-         ["Nothing known to be fitted"], "unknown"),
-        ("A0000000", "AFFFFFFF", 50, "other", "System ROM / SRAM 1", "",
-         ["Nothing known to be fitted"], "unknown"),
+         ["NIC2 SDRAM, 8 MB at 80000000-807FFFFF", "16-bit; BIOS jump table at 80000000,", "BIOS runs at 80785000"], "known"),
+        ("90000000", "9FFFFFFF", 70, "other", "System ROM / SRAM 0", "chip select 0",
+         ["NIC7 ‘Sally’ bridge: registers on A2-A6", "and A23, data on D16-23. Links to the", "host CPU and the front panel"], "known"),
+        ("A0000000", "AFFFFFFF", 50, "other", "System ROM / SRAM 1", "chip select 1",
+         ["Nothing fitted (a test point only)"], "known"),
         ("B0000000", "EFFFFFFF", 34, "reserved", "Reserved", "", [], None),
         ("F0000000", "F0FFFFFF", 92, "other", "ROM bus", "BIOS and audio wave tables",
-         ["NIC11 AT49BV1614 flash, 2 MB", "at F0000000-F01FFFFF", "(see the flash layout diagram)"], "known"),
+         ["NIC11 AT49BV1614 flash, 2 MB, repeating", "every 2 MB: 8-bit bus, A0-A20 latched", "(see the flash layout diagram)"], "known"),
         ("F1000000", "FFEFFFFF", 34, "reserved", "Reserved", "", [], None),
         ("FFF00000", "FFFFFFFF", 62, "other", "Other Bus IO", "1 MB",
          ["Registers not documented in the manual"], "unknown"),
@@ -174,8 +174,8 @@ def address_space():
                 s.badge(970, y + 22, status, anchor="end")
         y += h
     s.text(x0 - 10, y + 4, "FFFFFFFF", size=12, anchor="end", mono=True)
-    s.text(28, y + 32, "Source: VM Labs NUON architecture manual rev. 26 (memory map, system bus) and the N501 "
-           "firmware update release.", size=11.5, fill=MUTED)
+    s.text(28, y + 32, "Sources: VM Labs NUON architecture manual rev. 26, the N501 service manual's schematics "
+           "and the N501 firmware update release.", size=11.5, fill=MUTED)
     s.save("nuon-address-space.svg")
 
 
@@ -298,37 +298,40 @@ def flash():
 def host_map():
     s = Svg(1000, 560, "TMP91C219F host CPU memory map")
     s.header("Host CPU (MIC1, TMP91C219F) memory map",
-             "The drive and front-panel controller. 24-bit space; windows as the MIC2 program sets them up.")
+             "The drive controller. 8-bit bus with A0-A19 wired, so devices repeat every 1 MB; windows as MIC2 sets them up.")
     x0, bw = 160, 340
     rows = [
         ("000000", 48, "Internal IO", "4 KB of on-chip registers", "known", BUS["chip"]),
         ("001000", 48, "Internal RAM", "2 KB; stack at 001180", "known", BUS["chip"]),
-        ("001800", 70, "CS3 window, to 7FFFFF", "8-bit bus, waits from the WAIT pin", "known", BUS["main"]),
-        ("500000", 56, "Unknown device", "two byte registers, read and written all the time", "unknown", ("#fff1f0", "#cf222e")),
-        ("500002", 52, "Rest of CS3", "nothing seen yet", "known", BUS["main"]),
-        ("800000", 64, "Unused", "CS0 and CS1 get windows here but are never enabled", "known", BUS["reserved"]),
-        ("F80000", 64, "CS2: MIC2 flash", "256 KB A290021T at FC0000; 8-bit, no waits", "known", BUS["other"]),
+        ("001800", 60, "No device", "outside the enabled windows", "known", BUS["reserved"]),
+        ("400000", 76, "CS3: SIC1 host port", "KS1454 DSP; A0 picks index or data. The", "known", BUS["main"]),
+        ("800000", 64, "No device", "CS0 and CS1 get windows here but are never enabled", "known", BUS["reserved"]),
+        ("F80000", 64, "CS2: MIC2 flash", "256 KB A290021T, at F80000 and FC0000", "known", BUS["other"]),
         ("FFFF00", 44, "Vector table", "256 bytes, the top of the flash", "known", BUS["other"]),
     ]
     y = 96
     for start, h, name, note, status, (fill, stroke) in rows:
-        s.rect(x0, y, bw, h, fill, stroke, r=0, dash="5 3" if status == "unknown" else None)
+        s.rect(x0, y, bw, h, fill, stroke, r=0)
         s.text(x0 + 14, y + 21, name, size=14, weight=700)
         s.text(x0 + 14, y + 39, note, size=11.5, fill=MUTED)
+        if start == "400000":
+            s.text(x0 + 14, y + 55, "program uses 500000-500001; waits from DSPWAIT", size=11.5, fill=MUTED)
         s.text(x0 - 10, y + 13, start, size=12, anchor="end", mono=True)
         s.badge(x0 + bw - 10, y + 21, status, anchor="end")
         y += h
     s.text(x0 - 10, y + 4, "FFFFFF", size=12, anchor="end", mono=True)
     gx = 545
     notes = [
+        ("Other connections", ["Serial channel 0 to Sally, the NUON's bridge:",
+                               "SRQ0 out on P71, RRQ0 in on INT1",
+                               "RF amp (RIC1) over P83-P85",
+                               "AN0-AN3: SENSE, SLOCK, MIRR, RFO",
+                               "Reset (MRST) from the front controller"]),
         ("What the program does", ["Ticks a 1 ms timer interrupt (TMRA01, level 6)",
-                                   "Takes INT0, INT1, INT4 and INT5 from outside",
-                                   "Receives on serial channel 0, clocked by a peer",
-                                   "Reads analogue inputs AN2 and AN3"]),
-        ("Open questions", ["What the device at 500000 is: SIC1's host",
-                            "interface is the likely answer",
-                            "What drives INT0, INT1, INT4, INT5 and the serial link",
-                            "How it talks to the NUON"]),
+                                   "Writes SIC1 registers A8 and BE, polls D9"]),
+        ("Open questions", ["SIC1's registers and what D9 reports",
+                            "Sally's protocol",
+                            "Which pin the DSP's interrupt reaches (INT0?)"]),
     ]
     yy = 116
     for head, lines in notes:
@@ -337,14 +340,13 @@ def host_map():
         for ln in lines:
             s.text(gx, yy, ln, size=12.5, fill=MUTED)
             yy += 19
-        yy += 18
+        yy += 14
     s.save("host-cpu-map.svg")
 
 
 def board():
-    s = Svg(1000, 640, "Samsung DVD-N501 block diagram")
-    s.header("DVD-N501 main board", "Chips by board location. Solid lines are known; dashed lines are "
-             "guesses still to be confirmed.")
+    s = Svg(1000, 700, "Samsung DVD-N501 block diagram")
+    s.header("DVD-N501 main board", "Chips by board location and how they connect, from the service manual's schematics.")
 
     def box(x, y, w, h, loc, name, note, kind="chip", dash=None):
         fill, stroke = BUS[kind]
@@ -355,71 +357,92 @@ def board():
             for i, ln in enumerate(note.split("\n")):
                 s.text(x + 12, y + 40 + i * 16, ln, size=11.5, fill=MUTED)
 
-    known, guess = "#57606a", "#cf222e"
+    def label(x, y, t, anchor="middle", fill=MUTED):
+        s.text(x, y, t, size=11, fill=fill, anchor=anchor)
+
+    k = "#57606a"
     # top row
-    box(40, 92, 240, 70, "FIC1", "uPD78F0233", "front panel, VFD, IR remote\n(JACK board)")
-    box(380, 92, 260, 70, "MIC1", "TMP91C219F", "host CPU, 20 MHz")
-    box(730, 92, 230, 70, "MIC2", "A290021T flash", "256 KB, host program")
+    box(40, 90, 240, 70, "MIC2", "A290021T flash", "256 KB host program, read only")
+    box(380, 90, 260, 70, "MIC1", "TMP91C219F", "host CPU, 20 MHz: drive and servo")
+    box(730, 90, 230, 70, "FIC1", "uPD780232", "front panel: VFD, keys, IR remote,\nresets the board (JACK board)")
+    # Sally
+    box(420, 186, 180, 50, "NIC7", "KS999F ‘Sally’", "System Bus to serial bridge")
     # left column
-    box(40, 210, 240, 56, "RIC1", "S5L1462 RF amp", "laser pick-up signals")
-    box(40, 300, 240, 82, "SIC1", "S5L1454 DSP", "servo, DVD/CD decoder\ndrives SIC3 motor driver")
-    box(40, 416, 240, 56, "SIC2", "EDO DRAM, 512 KB", "SIC1's buffer")
-    box(40, 520, 240, 62, "CN9", "Controller ports", "NUON Polyface, joystick board")
+    box(40, 200, 240, 56, "RIC1", "KS1462 RF amp", "laser pick-up signals")
+    box(40, 290, 240, 82, "SIC1", "KS1454 DSP", "servo, DVD/CD decoder,\n33.8688 MHz; drives SIC3 motors")
+    box(40, 406, 240, 56, "SIC2", "EDO DRAM, 512 KB", "SIC1's buffer")
+    box(40, 600, 240, 62, "JIC2", "74HC244", "to CN9: two controller ports")
     # NUON
-    s.rect(380, 210, 260, 262, *BUS["nuon"], r=10, sw=2.5)
-    s.text(510, 238, "NIC1  NUON Aries 2.1", size=15, weight=700, anchor="middle")
-    s.text(510, 257, "XCMMP-L3CZP, 108 MHz in", size=12, fill=MUTED, anchor="middle")
+    s.rect(380, 262, 260, 250, *BUS["nuon"], r=10, sw=2.5)
+    s.text(510, 290, "NIC1  NUON Aries 2.1", size=15, weight=700, anchor="middle")
+    s.text(510, 309, "XCMMP-L3CZP, 108 MHz in", size=12, fill=MUTED, anchor="middle")
     for i, m in enumerate(["MPE 0", "MPE 1", "MPE 2", "MPE 3"]):
         bx = 396 + i * 60
-        s.rect(bx, 272, 52, 36, "#ffffff", "#7c3aed", r=4, sw=1)
-        s.text(bx + 26, 295, m, size=11.5, weight=700, anchor="middle")
-    for i, (u, c) in enumerate([("Main Bus", BUS["main"][1]), ("Other Bus / System Bus", BUS["other"][1]),
-                                ("Communication Bus: VDG, audio, DMA,", "#7c3aed"),
-                                ("misc IO, CDI, ROM bus, host", "#7c3aed")]):
-        s.text(396, 334 + i * 19, u, size=12, fill=c, weight=600 if i < 2 else 400)
-    s.text(396, 420, "Dumped: flash. Not dumped:", size=11.5, fill=MUTED)
-    s.text(396, 437, "instruction ROM, MPE 0 data ROM", size=11.5, fill=MUTED)
+        s.rect(bx, 322, 52, 36, "#ffffff", "#7c3aed", r=4, sw=1)
+        s.text(bx + 26, 345, m, size=11.5, weight=700, anchor="middle")
+    for i, ln in enumerate(["Coded data in from SIC1", "Video out (CCIR 656), audio out (I2S)", "I2C on GPIO 2 and 3",
+                            "Controller ports"]):
+        s.text(396, 384 + i * 18, ln, size=11.5, fill=MUTED)
+    s.text(396, 466, "Not dumped: instruction ROM,", size=11.5, fill=MUTED)
+    s.text(396, 482, "MPE 0 data ROM", size=11.5, fill=MUTED)
     # right column
-    box(730, 210, 230, 56, "VIC1", "SAA7128H", "video encoder, then MM1540A")
-    box(730, 290, 230, 56, "", "AK4382A DAC + S/PDIF", "audio out (JACK board)")
-    box(730, 370, 230, 56, "NIC13", "PLL1700E", "audio clocks from 27 MHz")
-    # bottom
-    box(380, 520, 125, 62, "NIC2", "SDRAM", "8 MB")
-    box(515, 520, 125, 62, "NIC12", "SDRAM", "8 MB")
-    box(730, 450, 110, 62, "NIC7", "KS999F", "CPLD 'Sally'")
-    box(850, 450, 110, 62, "NIC11", "Flash", "2 MB")
-    box(730, 540, 230, 50, "NIC5", "KS24C021 EEPROM", "256 B settings", dash="5 3")
+    box(730, 262, 230, 56, "VIC1", "SAA7128H", "video encoder, then MM1540A")
+    box(730, 342, 230, 56, "AIC1", "AK4382A DAC", "stereo out; set up by FIC1")
+    box(730, 422, 230, 56, "NIC13", "PLL1700E", "audio clocks from 27 MHz")
+    box(730, 502, 230, 56, "NIC5", "KS24C021 EEPROM", "256 B settings, I2C address A0")
+    # bottom row
+    box(380, 600, 125, 62, "NIC12", "SDRAM", "8 MB, Main Bus", kind="main")
+    box(515, 600, 125, 62, "NIC2", "SDRAM", "8 MB, System Bus", kind="other")
+    box(730, 600, 110, 62, "NIC8-10", "", "74VHC574 x3\naddress latches")
+    box(850, 600, 110, 62, "NIC11", "Flash", "2 MB")
 
-    # edges
-    s.line(640, 127, 730, 127, known, arrow="both")
-    s.line(280, 127, 380, 127, guess, dash="6 4", arrow="both")
-    s.text(330, 119, "?", size=13, fill=guess, weight=700, anchor="middle")
-    s.line(160, 266, 160, 300, known, arrow="end")
-    s.line(160, 382, 160, 416, known, arrow="both")
-    s.line(440, 162, 440, 210, guess, dash="6 4", arrow="both")
-    s.text(450, 190, "? host link", size=12, fill=guess, weight=600)
-    s.line(380, 140, 290, 300, guess, dash="6 4", arrow="both")
-    s.text(318, 222, "? control", size=12, fill=guess, weight=600, anchor="end")
-    s.line(280, 340, 380, 340, guess, dash="6 4", arrow="end")
-    s.text(330, 332, "? sectors", size=11.5, fill=guess, anchor="middle")
-    s.text(330, 358, "to CDI", size=11.5, fill=guess, anchor="middle")
-    s.line(280, 551, 380, 440, known, arrow="both")
-    s.text(322, 510, "Polyface", size=11.5, fill=MUTED, anchor="middle")
-    s.line(640, 238, 730, 238, known, arrow="end")
-    s.line(640, 318, 730, 318, known, arrow="end")
-    s.line(640, 398, 730, 398, known, arrow="end")
-    s.text(685, 390, "27 MHz", size=11, fill=MUTED, anchor="middle")
-    s.line(442, 472, 442, 520, BUS["main"][1], arrow="both")
-    s.line(578, 472, 578, 520, BUS["other"][1], arrow="both")
-    s.text(447, 500, "Main?", size=11, fill=BUS["main"][1], weight=600)
-    s.text(583, 500, "System?", size=11, fill=BUS["other"][1], weight=600)
-    s.line(640, 455, 730, 470, known, arrow="end")
-    s.text(683, 450, "ROM bus", size=11, fill=MUTED, anchor="middle")
-    s.line(840, 481, 850, 481, known, arrow="end")
-    s.line(640, 465, 730, 560, guess, dash="6 4", arrow="both")
-    s.text(690, 530, "?", size=13, fill=guess, weight=700)
-    s.text(28, 620, "From Guru's board notes in MAME's dvd-n5xx.cpp. "
-           "Which SDRAM sits on which bus is a guess.", size=11.5, fill=MUTED)
+    # host side
+    s.line(280, 125, 380, 125, k, arrow="both")
+    label(330, 117, "CS2")
+    s.line(380, 145, 280, 222, k, arrow="end")
+    label(318, 168, "serial", anchor="end")
+    s.line(395, 160, 280, 312, k, arrow="both")
+    label(300, 262, "CS3 host port", anchor="start")
+    s.line(160, 256, 160, 290, k, arrow="end")
+    s.line(160, 372, 160, 406, k, arrow="both")
+    # Sally links
+    s.line(480, 160, 480, 186, k, arrow="both")
+    label(474, 178, "SIO0", anchor="end")
+    s.line(760, 160, 600, 211, k, arrow="both")
+    label(700, 200, "SIO1, via CN8")
+    s.line(510, 236, 510, 262, BUS["other"][1], arrow="both")
+    label(518, 254, "chip select 0, GPIO 0/1", anchor="start", fill=BUS["other"][1])
+    # disc data
+    s.line(280, 340, 380, 340, k, arrow="end")
+    label(330, 332, "disc data")
+    label(330, 356, "8-bit, CDI")
+    # NUON outputs
+    s.line(640, 290, 730, 290, k, arrow="end")
+    label(685, 282, "CCIR 656")
+    s.line(640, 370, 730, 370, k, arrow="end")
+    label(685, 362, "I2S")
+    s.line(640, 450, 730, 450, k, arrow="both")
+    label(685, 442, "27 MHz")
+    s.line(640, 490, 700, 490, k)
+    s.line(700, 304, 700, 530, k)
+    s.line(700, 304, 730, 304, k, arrow="end")
+    s.line(700, 530, 730, 530, k, arrow="end")
+    label(706, 520, "I2C", anchor="start")
+    s.line(975, 125, 975, 370, k)
+    s.line(960, 125, 975, 125, k)
+    s.line(975, 370, 960, 370, k, arrow="end")
+    # memory
+    s.line(442, 512, 442, 600, BUS["main"][1], arrow="both")
+    label(447, 560, "Main Bus", anchor="start", fill=BUS["main"][1])
+    s.line(578, 512, 578, 600, BUS["other"][1], arrow="both")
+    label(583, 560, "System Bus", anchor="start", fill=BUS["other"][1])
+    s.line(640, 505, 760, 600, k, arrow="end")
+    label(700, 585, "ROM bus", anchor="end")
+    s.line(840, 631, 850, 631, k, arrow="end")
+    s.line(380, 500, 280, 620, k, arrow="both")
+    label(318, 580, "Polyface", anchor="end")
+    s.text(28, 690, "From the N501 service manual (AH68-00885A, May 2001). FIC1's MRST resets MIC1, Sally and the NUON.",
+           size=11.5, fill=MUTED)
     s.save("n501-board.svg")
 
 

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="925" viewBox="0 0 1000 925" role="img" aria-label="NUON address space on the Samsung DVD-N501">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="945" viewBox="0 0 1000 945" role="img" aria-label="NUON address space on the Samsung DVD-N501">
 <title>NUON address space on the Samsung DVD-N501</title>
 <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f6f8fa"/><line x1="0" y1="0" x2="0" y2="8" stroke="#d1d9e0" stroke-width="3"/></pattern></defs>
-<rect x="0.5" y="0.5" width="999" height="924" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<rect x="0.5" y="0.5" width="999" height="944" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
 <text x="28" y="40" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="21" fill="#1f2328" font-weight="700" text-anchor="start">NUON address space on the DVD-N501</text>
 <text x="28" y="63" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">One 32-bit space seen by every MPE, split between two buses. Not to scale.</text>
 <rect x="28" y="87" width="18" height="16" rx="3" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
@@ -58,59 +58,63 @@
 <text x="174" y="404" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">media memory, 1 GB space</text>
 <text x="150" y="377" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">40000000</text>
 <line x1="460" y1="382" x2="494" y2="382" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="500" y="386" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">SDRAM, 8 MB at 40000000-407FFFFF</text>
-<text x="500" y="404" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">Frame buffers up to 4071C000+; chip and</text>
-<text x="500" y="422" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">bus width not confirmed</text>
-<rect x="895.2" y="373" width="74.8" height="18" rx="9" fill="#fff8c5" stroke="#7d4e00" stroke-width="1"/>
-<text x="932.6" y="386" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#7d4e00" font-weight="700" text-anchor="middle">INFERRED</text>
+<text x="500" y="386" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">NIC12 SDRAM, 8 MB at 40000000-407FFFFF</text>
+<text x="500" y="404" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">16-bit, on the NUON's SDRAM pins;</text>
+<text x="500" y="422" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">frame buffers up to 4071C000+</text>
+<rect x="918.0" y="373" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
+<text x="944.0" y="386" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
 <rect x="160" y="456" width="300" height="92" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
 <text x="174" y="478" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">System Bus DRAM</text>
 <text x="174" y="496" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">256 MB space</text>
 <text x="150" y="469" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">80000000</text>
 <line x1="460" y1="474" x2="494" y2="474" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="500" y="478" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">SDRAM, 8 MB at 80000000-807FFFFF</text>
-<text x="500" y="496" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">BIOS jump table at 80000000,</text>
+<text x="500" y="478" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">NIC2 SDRAM, 8 MB at 80000000-807FFFFF</text>
+<text x="500" y="496" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">16-bit; BIOS jump table at 80000000,</text>
 <text x="500" y="514" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">BIOS runs at 80785000</text>
-<rect x="895.2" y="465" width="74.8" height="18" rx="9" fill="#fff8c5" stroke="#7d4e00" stroke-width="1"/>
-<text x="932.6" y="478" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#7d4e00" font-weight="700" text-anchor="middle">INFERRED</text>
-<rect x="160" y="548" width="300" height="50" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
+<rect x="918.0" y="465" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
+<text x="944.0" y="478" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
+<rect x="160" y="548" width="300" height="70" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
 <text x="174" y="570" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">System ROM / SRAM 0</text>
+<text x="174" y="588" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">chip select 0</text>
 <text x="150" y="561" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">90000000</text>
 <line x1="460" y1="566" x2="494" y2="566" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="500" y="570" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">Nothing known to be fitted</text>
-<rect x="902.8" y="557" width="67.19999999999999" height="18" rx="9" fill="#ffebe9" stroke="#a40e26" stroke-width="1"/>
-<text x="936.4" y="570" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#a40e26" font-weight="700" text-anchor="middle">UNKNOWN</text>
-<rect x="160" y="598" width="300" height="50" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
-<text x="174" y="620" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">System ROM / SRAM 1</text>
-<text x="150" y="611" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">A0000000</text>
-<line x1="460" y1="616" x2="494" y2="616" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="500" y="620" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">Nothing known to be fitted</text>
-<rect x="902.8" y="607" width="67.19999999999999" height="18" rx="9" fill="#ffebe9" stroke="#a40e26" stroke-width="1"/>
-<text x="936.4" y="620" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#a40e26" font-weight="700" text-anchor="middle">UNKNOWN</text>
-<rect x="160" y="648" width="300" height="34" rx="0" fill="url(#hatch)" stroke="#c8d1da" stroke-width="1"/>
-<text x="310.0" y="669.0" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle" font-style="italic">Reserved</text>
-<text x="150" y="661" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">B0000000</text>
-<rect x="160" y="682" width="300" height="92" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
-<text x="174" y="704" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">ROM bus</text>
-<text x="174" y="722" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">BIOS and audio wave tables</text>
-<text x="150" y="695" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">F0000000</text>
-<line x1="460" y1="700" x2="494" y2="700" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="500" y="704" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">NIC11 AT49BV1614 flash, 2 MB</text>
-<text x="500" y="722" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">at F0000000-F01FFFFF</text>
-<text x="500" y="740" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">(see the flash layout diagram)</text>
-<rect x="918.0" y="691" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
-<text x="944.0" y="704" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
-<rect x="160" y="774" width="300" height="34" rx="0" fill="url(#hatch)" stroke="#c8d1da" stroke-width="1"/>
-<text x="310.0" y="795.0" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle" font-style="italic">Reserved</text>
-<text x="150" y="787" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">F1000000</text>
-<rect x="160" y="808" width="300" height="62" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
-<text x="174" y="830" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Other Bus IO</text>
-<text x="174" y="848" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">1 MB</text>
-<text x="150" y="821" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">FFF00000</text>
-<line x1="460" y1="826" x2="494" y2="826" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="500" y="830" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">Registers not documented in the manual</text>
-<rect x="902.8" y="817" width="67.19999999999999" height="18" rx="9" fill="#ffebe9" stroke="#a40e26" stroke-width="1"/>
-<text x="936.4" y="830" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#a40e26" font-weight="700" text-anchor="middle">UNKNOWN</text>
-<text x="150" y="874" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">FFFFFFFF</text>
-<text x="28" y="902" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Source: VM Labs NUON architecture manual rev. 26 (memory map, system bus) and the N501 firmware update release.</text>
+<text x="500" y="570" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">NIC7 ‘Sally’ bridge: registers on A2-A6</text>
+<text x="500" y="588" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">and A23, data on D16-23. Links to the</text>
+<text x="500" y="606" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">host CPU and the front panel</text>
+<rect x="918.0" y="557" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
+<text x="944.0" y="570" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
+<rect x="160" y="618" width="300" height="50" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
+<text x="174" y="640" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">System ROM / SRAM 1</text>
+<text x="174" y="658" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">chip select 1</text>
+<text x="150" y="631" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">A0000000</text>
+<line x1="460" y1="636" x2="494" y2="636" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="500" y="640" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">Nothing fitted (a test point only)</text>
+<rect x="918.0" y="627" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
+<text x="944.0" y="640" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
+<rect x="160" y="668" width="300" height="34" rx="0" fill="url(#hatch)" stroke="#c8d1da" stroke-width="1"/>
+<text x="310.0" y="689.0" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle" font-style="italic">Reserved</text>
+<text x="150" y="681" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">B0000000</text>
+<rect x="160" y="702" width="300" height="92" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
+<text x="174" y="724" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">ROM bus</text>
+<text x="174" y="742" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">BIOS and audio wave tables</text>
+<text x="150" y="715" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">F0000000</text>
+<line x1="460" y1="720" x2="494" y2="720" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="500" y="724" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">NIC11 AT49BV1614 flash, 2 MB, repeating</text>
+<text x="500" y="742" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">every 2 MB: 8-bit bus, A0-A20 latched</text>
+<text x="500" y="760" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">(see the flash layout diagram)</text>
+<rect x="918.0" y="711" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
+<text x="944.0" y="724" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
+<rect x="160" y="794" width="300" height="34" rx="0" fill="url(#hatch)" stroke="#c8d1da" stroke-width="1"/>
+<text x="310.0" y="815.0" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle" font-style="italic">Reserved</text>
+<text x="150" y="807" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">F1000000</text>
+<rect x="160" y="828" width="300" height="62" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
+<text x="174" y="850" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Other Bus IO</text>
+<text x="174" y="868" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">1 MB</text>
+<text x="150" y="841" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">FFF00000</text>
+<line x1="460" y1="846" x2="494" y2="846" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="500" y="850" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">Registers not documented in the manual</text>
+<rect x="902.8" y="837" width="67.19999999999999" height="18" rx="9" fill="#ffebe9" stroke="#a40e26" stroke-width="1"/>
+<text x="936.4" y="850" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#a40e26" font-weight="700" text-anchor="middle">UNKNOWN</text>
+<text x="150" y="894" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">FFFFFFFF</text>
+<text x="28" y="922" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Sources: VM Labs NUON architecture manual rev. 26, the N501 service manual's schematics and the N501 firmware update release.</text>
 </svg>

@@ -1,10 +1,10 @@
 The Samsung DVD-N501's memory map: what is known, what is inferred, and what is still to be mapped.
 
-The NUON chip's own map comes from VM Labs' *NUON architecture manual* (revision 26), the board from Guru's notes in [`src/mame/samsung/dvd-n5xx.cpp`](https://github.com/jim-edwards/mame/blob/nuon-dev/src/mame/samsung/dvd-n5xx.cpp), and the firmware layout from the official firmware update disc. The MAME driver's header carries the same map in text form.
+The NUON chip's own map comes from VM Labs' *NUON architecture manual* (revision 26), the board from the N501 service manual's schematics and Guru's notes in [`src/mame/samsung/dvd-n5xx.cpp`](https://github.com/jim-edwards/mame/blob/nuon-dev/src/mame/samsung/dvd-n5xx.cpp), and the firmware layout from the official firmware update disc. The MAME driver's header carries the same map in text form.
 
 | | Meaning |
 |---|---|
-| 🟢 **Known** | Documented by VM Labs, or read from the firmware or a dump |
+| 🟢 **Known** | Documented by VM Labs, drawn in the service manual's schematics, or read from the firmware or a dump |
 | 🟡 **Inferred** | Follows from how the firmware uses it; not yet confirmed on hardware |
 | 🔴 **Unknown** | Still to be mapped (see [Gaps to map next](#gaps-to-map-next)) |
 | ⚪ **Not emulated** | Known part, no MAME model yet (chip table only) |
@@ -13,24 +13,45 @@ The NUON chip's own map comes from VM Labs' *NUON architecture manual* (revision
 
 ![DVD-N501 main board block diagram](images/n501-board.svg)
 
-Two processors share the work:
+Three processors share the work:
 
-- **NUON** (NIC1, Aries 2.1): runs the BIOS, Samsung's player application, the MPEG/AC-3 decoder (VM Labs' Presentation Engine), the menus and NUON games. It drives video, audio and the controller ports.
-- **TMP91C219F** (MIC1): a TLCS-900 microcontroller with its own 256 KB flash. It presumably runs the drive through the S5L1454 servo DSP. How it talks to the NUON is one of the open questions.
+- **NUON** (NIC1, Aries 2.1): runs the BIOS, Samsung's player application, the MPEG/AC-3 decoder (VM Labs' Presentation Engine), the menus and NUON games. It drives video, audio and the controller ports, and takes the disc's data straight from the DSP.
+- **TMP91C219F** (MIC1): a TLCS-900 microcontroller with its own 256 KB flash. It runs the drive through the KS1454 servo DSP (SIC1) and the KS1462 RF amplifier (RIC1).
+- **uPD780232** (FIC1, on the jack board): the front panel. It drives the VFD, reads the keys and the IR remote, sets up the audio DAC, and holds the reset line (MRST) for the whole board.
+
+They talk through **NIC7**, a KS999F that the schematics call "Sally". It sits on the NUON's System Bus at `90000000` and turns register accesses into two clocked serial links, one to each microcontroller, each with a send and a receive request line. Its registers and the messages on those links are not known yet.
+
+### How the NUON is wired
+
+| NUON pins | Goes to |
+|---|---|
+| SDRAM interface (`X_SD_*`) | NIC12, 8 MB, 16-bit: the Main Bus |
+| System Bus (`SYS_D0-15`, `SYS_A2-17`, `SYSRAS`, `SYSCAS`) | NIC2, 8 MB, 16-bit |
+| System Bus chip select 0, `SYS_D16-23`, `SYS_A2-A6`, `SYS_A23` | NIC7 "Sally" |
+| System Bus chip select 1 | a test point: nothing at `A0000000` |
+| ROM bus (`ROM_D0-7`, `ROM_LAT_0-2`, `ROM_CS/OE/WE`) | three 74VHC574 latches (NIC8-10) for A0-A20, and the NIC11 flash |
+| GPIO 2 and 3 (I2C) | KS24C021 EEPROM (address `A0`) and SAA7128H video encoder |
+| GPIO 0 and 1 | Sally's `GP_IO0` and `GP_IO1` |
+| Coded data interface (`CVDATA0-7`, `CVCLK`, `CVREQ`, `CVENAB`) | the DSP's data port (`SDT0-7`, `STROBE`, `DATREQ`, `DATACK`) |
+| Video out (`VDATA0-7`) | SAA7128H |
+| Audio out (`SDAT0-2`, `SBCLK`, `SWCLK`, `SPDIF`) | AK4382A and the digital outputs, through the jack board |
+| Controller ports (`CP_CLK`, `CP_DOUT1/2`, `CP_DIN1/2`) | a 74HC244 (JIC2), enabled by `CP_ENA_B`, to CN9 |
 
 ### Chips in MAME
 
 | Chip | Job | In MAME | |
 |---|---|---|---|
 | NUON Aries 2.1 (NIC1) | everything | `NUON_ARIES2`: memory maps and registers, no instructions yet | 🟡 |
-| KS24C021 (NIC5) | player settings | `I2C_24C02` with the dumped contents; not connected. The NUON's Serial Peripheral Bus (I2C, GPIO 2 and 3) is the likely host | 🟡 |
+| KS24C021 (NIC5) | player settings | `I2C_24C02` with the dumped contents. It hangs off the NUON's GPIO 2 and 3, so it waits for the NUON's GPIOs | 🟡 |
 | SAA7128H (VIC1) | CCIR 656 to analogue video, set up over I2C | not emulated. The screen uses CCIR 601 NTSC timing: 13.5 MHz, 858 × 525, 720 × 480 visible | 🟡 |
-| AK4382A | stereo I2S DAC | not emulated; the speakers are stereo to match | 🟡 |
+| AK4382A (AIC1) | stereo I2S DAC, set up by FIC1 | not emulated; the speakers are stereo to match | 🟡 |
 | PLL1700E (NIC13) | audio clocks from the NUON's 27 MHz | not emulated | ⚪ |
 | MM1540A | analogue video driver | nothing to emulate | – |
-| TMP91C219F (MIC1) | host CPU | `TMP91C219`, written for this from Toshiba's data sheet: ports, interrupts, micro DMA, timers, serial channel, A/D converter, watchdog. Runs the MIC2 program | 🟡 |
-| uPD78F0233 (FIC1) | front panel, remote, VFD | a uPD78053 stands in; its flash is not dumped | 🔴 |
-| KS999F, S5L1462A, S5L1454A | glue, RF, servo DSP | not emulated | ⚪ |
+| TMP91C219F (MIC1) | host CPU | `TMP91C219`, written for this from Toshiba's data sheet: ports, interrupts, micro DMA, timers, serial channel, A/D converter, watchdog. Runs the MIC2 program | 🟢 |
+| uPD78F0233 (FIC1) | front panel, remote, VFD, reset | a uPD78053 stands in; its flash is not dumped. The schematic names the part uPD780232 | 🔴 |
+| KS999F (NIC7) "Sally" | NUON to microcontroller bridge | a stub at `90000000` that logs what the NUON does | ⚪ |
+| KS1454 (SIC1) | servo DSP, disc data | a stub at `400000` on the host that logs register writes | ⚪ |
+| KS1462 (RIC1) | RF amplifier | not emulated | ⚪ |
 
 ## NUON address space
 
@@ -41,14 +62,14 @@ An MPE can only execute from its own local memory. Everything else is reached by
 | Address | Size | Bus | Architecture | On the N501 | |
 |---|---|---|---|---|---|
 | `20000000`-`2FFFFFFF` | 32 × 8 MB | both | MPE local memory | MPEs 0-3 at `20000000`, `20800000`, `21000000`, `21800000` | 🟢 |
-| `40000000`-`7FFFFFFF` | 1 GB | Main | Main Bus DRAM (media) | SDRAM, 8 MB at `40000000`-`407FFFFF` | 🟡 |
-| `80000000`-`8FFFFFFF` | 256 MB | Other | System Bus DRAM | SDRAM, 8 MB at `80000000`-`807FFFFF` | 🟡 |
-| `90000000`-`9FFFFFFF` | 256 MB | Other | System ROM / SRAM 0 | nothing known | 🔴 |
-| `A0000000`-`AFFFFFFF` | 256 MB | Other | System ROM / SRAM 1 | nothing known | 🔴 |
-| `F0000000`-`F0FFFFFF` | 16 MB | Other | ROM bus | NIC11 flash, 2 MB at `F0000000`-`F01FFFFF` | 🟢 |
+| `40000000`-`7FFFFFFF` | 1 GB | Main | Main Bus DRAM (media) | NIC12 SDRAM, 8 MB, 16-bit, at `40000000`-`407FFFFF` | 🟢 |
+| `80000000`-`8FFFFFFF` | 256 MB | Other | System Bus DRAM | NIC2 SDRAM, 8 MB, 16-bit, at `80000000`-`807FFFFF` | 🟢 |
+| `90000000`-`9FFFFFFF` | 256 MB | Other | System ROM / SRAM 0 | NIC7 "Sally" on chip select 0 (`90000000`-`90FFFFFF`): registers on A2-A6 and A23, data on D16-23 | 🟢 |
+| `A0000000`-`AFFFFFFF` | 256 MB | Other | System ROM / SRAM 1 | nothing: chip select 1 only reaches a test point | 🟢 |
+| `F0000000`-`F0FFFFFF` | 16 MB | Other | ROM bus | NIC11 flash, 2 MB at `F0000000`-`F01FFFFF`, repeating every 2 MB | 🟢 |
 | `FFF00000`-`FFFFFFFF` | 1 MB | Other | Other Bus IO | contents undocumented | 🔴 |
 
-Everything else is reserved. Why the SDRAM rows are only inferred: the board has two 8 MB SDRAM chips (NIC2, NIC12), the BIOS runs from `80785000` and the player's frame buffers sit up to `4071C000` and beyond, so each bus most likely gets one chip. Which chip is which, the bus widths, and whether the space above 8 MB mirrors are not confirmed.
+Everything else is reserved. Whether the space above each SDRAM's 8 MB mirrors it is still to be tested on the player.
 
 ### Units on the Communication Bus
 
@@ -85,7 +106,7 @@ MPE 0's data ROM holds lookup tables: reciprocal at `+0000`, sine at `+0200`, re
 
 ![N501 flash layout](images/n501-flash.svg)
 
-The NUON boots from the 2 MB AT49BV1614 flash on its ROM bus. This layout is from the firmware update release (BIOS 1.3.52); the `ver1.2` dump in MAME's set is an older release whose layout may differ.
+The NUON boots from the 2 MB AT49BV1614 flash on its ROM bus. That bus is 8 bits wide and multiplexed: three 74VHC574 latches (NIC8-10) catch address bits A0-A7, A8-A15 and A16-A20 off the data lines, one per latch strobe. A21-A23 go nowhere, so the flash repeats every 2 MB across the bus's 16 MB. The flash is in byte mode and its write enable is wired, which is how the update disc reprograms it. This layout is from the firmware update release (BIOS 1.3.52); the `ver1.2` dump in MAME's set is an older release whose layout may differ.
 
 ```mermaid
 flowchart LR
@@ -105,13 +126,19 @@ flowchart LR
 
 ![TMP91C219F memory map](images/host-cpu-map.svg)
 
-The TMP91C219F's BOOT pin is tied high (Multi-Chip Mode), so it starts from the external flash at `FC0000` and its 2 KB boot ROM is not used.
+The TMP91C219F's BOOT pin is tied high (Multi-Chip Mode), so it starts from the external flash at `FC0000` and its 2 KB boot ROM is not used. Its external bus is 8 bits wide and only A0-A19 are wired, so everything outside the chip repeats every 1 MB.
 
-The windows above are the ones the MIC2 program sets up in its first few instructions (MSAR, MAMR and BnCS at `0000C2`-`0000CF`). Running it in MAME shows the rest:
+The windows above are the ones the MIC2 program sets up in its first few instructions (MSAR, MAMR and BnCS at `0000C2`-`0000CF`); the schematic says what sits in them:
 
-- It disables the watchdog, sets the clock gear to full speed (20 MHz), and runs timers 0 and 1 as one 16-bit timer on a 1 ms period. The interrupt handler keeps a decimal clock in RAM at `001238`-`00123F`, which stays exactly in step with emulated time.
-- Its only external accesses are to two byte registers at `500000` and `500001`: more than 200,000 a second, written and read. The pattern looks like an address register and a data register. The S5L1454 servo DSP (SIC1) is the likely owner.
-- INT0 (falling edge), INT1, INT4 and INT5 (rising edges), serial channel 0 (I/O interface mode, clocked from outside) and analogue inputs AN2 and AN3 are all set up. What drives them is still to be found.
+- **CS3** selects the KS1454 DSP's host port (`DSPCS`), with the DSP's `WAIT` on the CPU's WAIT pin. The DSP's `DAB` input picks its index or data register, which is why the program uses `500000` (index) and `500001` (data). Running MIC2 in MAME with a stub there, it writes registers `A8` and `BE` and polls `D9`, waiting for a status the stub never gives.
+- **CS2** selects the MIC2 flash, read only: its program pin is tied high.
+- **Serial channel 0** (P80-P82) is the link to Sally. The CPU raises `SRQ0` on P71 to send and gets `RRQ0` on INT1 when Sally has something for it.
+- **P83-P85** shift settings into the RF amplifier (`RFDATA`, `STB`, `RFCLK`).
+- **AN0-AN3** read the DSP's `SENSE`, `SLOCK`, `MIRR` and the RF level.
+- **Reset** comes from the front controller (`MRST`).
+- The DSP's interrupt (`DSPIRQ`) most likely reaches INT0, which the program sets up on a falling edge. The schematic's lines are hard to follow there.
+
+The program also disables the watchdog, sets the clock gear to full speed (20 MHz), and ticks a 1 ms timer interrupt whose handler keeps a decimal clock in RAM at `001238`-`00123F`. In MAME that clock stays exactly in step with emulated time.
 
 ## Gaps to map next
 
@@ -121,22 +148,25 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 |---|---|---|---|---|
 | 1 | NUON instruction ROM (`20200000`): size and contents | Nothing boots without it | Probe disc v1 dumps 64 KB of it from MPEs 0-2 (by load and by DMA) | ⏳ disc v1 |
 | 2 | MPE 0 data ROM (`20000000`) | Audio decoding and BIOS math use its tables | Probe disc v1 dumps 64 KB from MPEs 0-2 | ⏳ disc v1 |
-| 3 | SDRAM: which chip on which bus, size, mirrors, width | Every memory access | Probe disc test writing marks at 8 MB steps on both buses; the schematic | 📝 next disc |
-| 4 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | Probe disc v1's dumps run past the ends of the ROMs and tag RAMs; the data and instruction RAM windows still need a test | ⏳ disc v1 |
-| 5 | Other Bus IO (`FFF00000`) | Unknown registers the BIOS may touch | Probe disc reads, BIOS disassembly | 📝 next disc |
-| 6 | System ROM / SRAM 0 and 1 (`90000000`, `A0000000`) | Whether anything is fitted | Probe disc v1 reads 64 KB at `90000000`; `A0000000` still to do; system bus setup registers | ⏳ disc v1 |
-| 7 | Where the KS24C021 EEPROM is wired | Player settings | Disassemble the HAL's `NVREAD`/`NVWRITE` (no hardware needed); check whether it uses the Serial Peripheral Bus | 📝 desk work |
-| 8 | NUON ↔ TMP91C219F link | Drive control, tray, front panel | HAL disassembly (drive calls), schematic, logic analyser | 📝 desk work |
-| 9 | NIC7 (KS999F "Sally") | ROM bus address latches? Glue? | Schematic | 📝 needs the service manual |
-| 10 | TMP91C219F external map | Running the host CPU at all | Chip selects found from the MIC2 program; the device at `500000` and what drives INT0, INT1, INT4, INT5 and the serial link are left | 🟡 partly mapped |
-| 11 | Disc data path (S5L1454 to the NUON's coded data interface) | Playing anything from a disc | Schematic, HAL disassembly | 📝 desk work |
-| 12 | uPD78F0233 internal flash | Front panel and remote | Needs a dump from a real chip | 🔴 hardware |
+| 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Disassemble the HAL's drive and front panel calls; a logic analyser on the serial links | 📝 desk work |
+| 4 | KS1454 DSP's registers | Running the drive in MAME | Disassemble MIC2's DSP routines; the DSP's data sheet if one turns up | 📝 desk work |
+| 5 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | Probe disc v1's dumps run past the ends of the ROMs and tag RAMs; the data and instruction RAM windows still need a test | ⏳ disc v1 |
+| 6 | Whether each SDRAM mirrors above its 8 MB | Code that strays past the end | Probe disc test writing marks at 8 MB steps on both buses | 📝 next disc |
+| 7 | Other Bus IO (`FFF00000`) | Unknown registers the BIOS may touch | Probe disc reads, BIOS disassembly | 📝 next disc |
+| 8 | What the disc data interface's extra lines do (`TOS`, `SEL_CDI`, `DTER`, `CA_REQ`, `CAS_DATA`, through Sally) | Feeding sectors to the NUON | HAL disassembly | 📝 desk work |
+| 9 | uPD78F0233 internal flash | Front panel and remote | Needs a dump from a real chip | 🔴 hardware |
+| – | Where the EEPROM sits | | NUON GPIO 2 and 3 (I2C), address `A0`, with the video encoder | 🟢 schematic |
+| – | Which SDRAM is on which bus | | NIC12 on the Main Bus, NIC2 on the System Bus, both 16-bit | 🟢 schematic |
+| – | NUON ↔ TMP91C219F link, and what NIC7 is | | Sally, at `90000000`, bridging to both microcontrollers | 🟢 schematic |
+| – | What is at `90000000` and `A0000000` | | Sally; nothing | 🟢 schematic |
+| – | The host CPU's external map | | CS2 flash, CS3 DSP; see above | 🟢 schematic |
 
-⏳ waiting on the first probe disc run · 🟡 partly mapped · 📝 not started · 🔴 needs new hardware work
+⏳ waiting on the first probe disc run · 📝 not started · 🔴 needs new hardware work · 🟢 answered
 
 ## Sources
 
 - VM Labs, *NUON Multi-Media Architecture* (revision 26, OEM edition): memory map, MPE local memory, System Bus, ROM interface, Communication Bus ids. In the NUON SDK as `vmlabs/doc/NUON-Architecture-26-OEM.pdf`.
+- Samsung, *DVD-N501 Service Manual* (AH68-00885A, May 2001): block diagram and schematics (servo/key, MPEG decoder, video, audio, front).
 - Guru's board notes in MAME's `samsung/dvd-n5xx.cpp`.
 - The N501 firmware update disc (`[BIOS] Samsung DVD-N501 Firmware Update (USA)`): the 2 MB flash image it writes.
 - Olivier Galibert's notes in MAME's `cpu/nuon/nuondasm.cpp` (the instruction ROM's role).

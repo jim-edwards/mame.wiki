@@ -1,114 +1,132 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640" role="img" aria-label="Samsung DVD-N501 block diagram">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" role="img" aria-label="Samsung DVD-N501 block diagram">
 <title>Samsung DVD-N501 block diagram</title>
-<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f6f8fa"/><line x1="0" y1="0" x2="0" y2="8" stroke="#d1d9e0" stroke-width="3"/></pattern><marker id="arrow-57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="arrow-cf222e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/></marker><marker id="arrow-2563eb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="arrow-c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
-<rect x="0.5" y="0.5" width="999" height="639" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f6f8fa"/><line x1="0" y1="0" x2="0" y2="8" stroke="#d1d9e0" stroke-width="3"/></pattern><marker id="arrow-57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker><marker id="arrow-c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arrow-2563eb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker></defs>
+<rect x="0.5" y="0.5" width="999" height="699" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
 <text x="28" y="40" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="21" fill="#1f2328" font-weight="700" text-anchor="start">DVD-N501 main board</text>
-<text x="28" y="63" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">Chips by board location. Solid lines are known; dashed lines are guesses still to be confirmed.</text>
-<rect x="40" y="92" width="240" height="70" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="52" y="113" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">FIC1</text>
-<text x="88.8" y="113" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">uPD78F0233</text>
-<text x="52" y="132" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">front panel, VFD, IR remote</text>
-<text x="52" y="148" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">(JACK board)</text>
-<rect x="380" y="92" width="260" height="70" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="392" y="113" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">MIC1</text>
-<text x="428.8" y="113" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">TMP91C219F</text>
-<text x="392" y="132" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">host CPU, 20 MHz</text>
-<rect x="730" y="92" width="230" height="70" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="742" y="113" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">MIC2</text>
-<text x="778.8" y="113" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">A290021T flash</text>
-<text x="742" y="132" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">256 KB, host program</text>
-<rect x="40" y="210" width="240" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="52" y="231" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">RIC1</text>
-<text x="88.8" y="231" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">S5L1462 RF amp</text>
-<text x="52" y="250" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">laser pick-up signals</text>
-<rect x="40" y="300" width="240" height="82" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="52" y="321" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">SIC1</text>
-<text x="88.8" y="321" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">S5L1454 DSP</text>
-<text x="52" y="340" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">servo, DVD/CD decoder</text>
-<text x="52" y="356" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">drives SIC3 motor driver</text>
-<rect x="40" y="416" width="240" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="52" y="437" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">SIC2</text>
-<text x="88.8" y="437" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">EDO DRAM, 512 KB</text>
-<text x="52" y="456" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">SIC1's buffer</text>
-<rect x="40" y="520" width="240" height="62" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="52" y="541" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">CN9</text>
-<text x="81.6" y="541" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">Controller ports</text>
-<text x="52" y="560" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">NUON Polyface, joystick board</text>
-<rect x="380" y="210" width="260" height="262" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.5"/>
-<text x="510" y="238" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" font-weight="700" text-anchor="middle">NIC1  NUON Aries 2.1</text>
-<text x="510" y="257" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle">XCMMP-L3CZP, 108 MHz in</text>
-<rect x="396" y="272" width="52" height="36" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
-<text x="422" y="295" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" font-weight="700" text-anchor="middle">MPE 0</text>
-<rect x="456" y="272" width="52" height="36" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
-<text x="482" y="295" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" font-weight="700" text-anchor="middle">MPE 1</text>
-<rect x="516" y="272" width="52" height="36" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
-<text x="542" y="295" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" font-weight="700" text-anchor="middle">MPE 2</text>
-<rect x="576" y="272" width="52" height="36" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
-<text x="602" y="295" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" font-weight="700" text-anchor="middle">MPE 3</text>
-<text x="396" y="334" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#2563eb" font-weight="600" text-anchor="start">Main Bus</text>
-<text x="396" y="353" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#c2410c" font-weight="600" text-anchor="start">Other Bus / System Bus</text>
-<text x="396" y="372" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#7c3aed" font-weight="400" text-anchor="start">Communication Bus: VDG, audio, DMA,</text>
-<text x="396" y="391" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#7c3aed" font-weight="400" text-anchor="start">misc IO, CDI, ROM bus, host</text>
-<text x="396" y="420" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Dumped: flash. Not dumped:</text>
-<text x="396" y="437" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">instruction ROM, MPE 0 data ROM</text>
-<rect x="730" y="210" width="230" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="742" y="231" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">VIC1</text>
-<text x="778.8" y="231" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">SAA7128H</text>
-<text x="742" y="250" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">video encoder, then MM1540A</text>
-<rect x="730" y="290" width="230" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="742" y="311" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start"></text>
-<text x="750.0" y="311" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">AK4382A DAC + S/PDIF</text>
-<text x="742" y="330" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">audio out (JACK board)</text>
-<rect x="730" y="370" width="230" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="742" y="391" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC13</text>
-<text x="786.0" y="391" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">PLL1700E</text>
-<text x="742" y="410" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">audio clocks from 27 MHz</text>
-<rect x="380" y="520" width="125" height="62" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="392" y="541" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC2</text>
-<text x="428.8" y="541" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">SDRAM</text>
-<text x="392" y="560" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">8 MB</text>
-<rect x="515" y="520" width="125" height="62" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="527" y="541" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC12</text>
-<text x="571.0" y="541" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">SDRAM</text>
-<text x="527" y="560" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">8 MB</text>
-<rect x="730" y="450" width="110" height="62" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="742" y="471" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC7</text>
-<text x="778.8" y="471" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">KS999F</text>
-<text x="742" y="490" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">CPLD 'Sally'</text>
-<rect x="850" y="450" width="110" height="62" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
-<text x="862" y="471" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC11</text>
-<text x="906.0" y="471" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">Flash</text>
-<text x="862" y="490" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">2 MB</text>
-<rect x="730" y="540" width="230" height="50" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="5 3"/>
-<text x="742" y="561" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC5</text>
-<text x="778.8" y="561" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">KS24C021 EEPROM</text>
-<text x="742" y="580" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">256 B settings</text>
-<line x1="640" y1="127" x2="730" y2="127" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
-<line x1="280" y1="127" x2="380" y2="127" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-cf222e)" marker-start="url(#arrow-cf222e)"/>
-<text x="330" y="119" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#cf222e" font-weight="700" text-anchor="middle">?</text>
-<line x1="160" y1="266" x2="160" y2="300" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
-<line x1="160" y1="382" x2="160" y2="416" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
-<line x1="440" y1="162" x2="440" y2="210" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-cf222e)" marker-start="url(#arrow-cf222e)"/>
-<text x="450" y="190" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#cf222e" font-weight="600" text-anchor="start">? host link</text>
-<line x1="380" y1="140" x2="290" y2="300" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-cf222e)" marker-start="url(#arrow-cf222e)"/>
-<text x="318" y="222" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#cf222e" font-weight="600" text-anchor="end">? control</text>
-<line x1="280" y1="340" x2="380" y2="340" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-cf222e)"/>
-<text x="330" y="332" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#cf222e" font-weight="400" text-anchor="middle">? sectors</text>
-<text x="330" y="358" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#cf222e" font-weight="400" text-anchor="middle">to CDI</text>
-<line x1="280" y1="551" x2="380" y2="440" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
-<text x="322" y="510" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="middle">Polyface</text>
-<line x1="640" y1="238" x2="730" y2="238" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
-<line x1="640" y1="318" x2="730" y2="318" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
-<line x1="640" y1="398" x2="730" y2="398" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
-<text x="685" y="390" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="middle">27 MHz</text>
-<line x1="442" y1="472" x2="442" y2="520" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-2563eb)" marker-start="url(#arrow-2563eb)"/>
-<line x1="578" y1="472" x2="578" y2="520" stroke="#c2410c" stroke-width="1.5" marker-end="url(#arrow-c2410c)" marker-start="url(#arrow-c2410c)"/>
-<text x="447" y="500" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#2563eb" font-weight="600" text-anchor="start">Main?</text>
-<text x="583" y="500" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#c2410c" font-weight="600" text-anchor="start">System?</text>
-<line x1="640" y1="455" x2="730" y2="470" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
-<text x="683" y="450" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="middle">ROM bus</text>
-<line x1="840" y1="481" x2="850" y2="481" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
-<line x1="640" y1="465" x2="730" y2="560" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-cf222e)" marker-start="url(#arrow-cf222e)"/>
-<text x="690" y="530" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#cf222e" font-weight="700" text-anchor="start">?</text>
-<text x="28" y="620" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">From Guru's board notes in MAME's dvd-n5xx.cpp. Which SDRAM sits on which bus is a guess.</text>
+<text x="28" y="63" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">Chips by board location and how they connect, from the service manual's schematics.</text>
+<rect x="40" y="90" width="240" height="70" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="52" y="111" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">MIC2</text>
+<text x="88.8" y="111" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">A290021T flash</text>
+<text x="52" y="130" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">256 KB host program, read only</text>
+<rect x="380" y="90" width="260" height="70" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="392" y="111" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">MIC1</text>
+<text x="428.8" y="111" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">TMP91C219F</text>
+<text x="392" y="130" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">host CPU, 20 MHz: drive and servo</text>
+<rect x="730" y="90" width="230" height="70" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="742" y="111" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">FIC1</text>
+<text x="778.8" y="111" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">uPD780232</text>
+<text x="742" y="130" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">front panel: VFD, keys, IR remote,</text>
+<text x="742" y="146" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">resets the board (JACK board)</text>
+<rect x="420" y="186" width="180" height="50" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="432" y="207" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC7</text>
+<text x="468.8" y="207" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">KS999F ‘Sally’</text>
+<text x="432" y="226" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">System Bus to serial bridge</text>
+<rect x="40" y="200" width="240" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="52" y="221" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">RIC1</text>
+<text x="88.8" y="221" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">KS1462 RF amp</text>
+<text x="52" y="240" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">laser pick-up signals</text>
+<rect x="40" y="290" width="240" height="82" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="52" y="311" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">SIC1</text>
+<text x="88.8" y="311" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">KS1454 DSP</text>
+<text x="52" y="330" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">servo, DVD/CD decoder,</text>
+<text x="52" y="346" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">33.8688 MHz; drives SIC3 motors</text>
+<rect x="40" y="406" width="240" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="52" y="427" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">SIC2</text>
+<text x="88.8" y="427" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">EDO DRAM, 512 KB</text>
+<text x="52" y="446" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">SIC1's buffer</text>
+<rect x="40" y="600" width="240" height="62" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="52" y="621" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">JIC2</text>
+<text x="88.8" y="621" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">74HC244</text>
+<text x="52" y="640" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">to CN9: two controller ports</text>
+<rect x="380" y="262" width="260" height="250" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.5"/>
+<text x="510" y="290" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" font-weight="700" text-anchor="middle">NIC1  NUON Aries 2.1</text>
+<text x="510" y="309" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle">XCMMP-L3CZP, 108 MHz in</text>
+<rect x="396" y="322" width="52" height="36" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+<text x="422" y="345" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" font-weight="700" text-anchor="middle">MPE 0</text>
+<rect x="456" y="322" width="52" height="36" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+<text x="482" y="345" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" font-weight="700" text-anchor="middle">MPE 1</text>
+<rect x="516" y="322" width="52" height="36" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+<text x="542" y="345" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" font-weight="700" text-anchor="middle">MPE 2</text>
+<rect x="576" y="322" width="52" height="36" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+<text x="602" y="345" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" font-weight="700" text-anchor="middle">MPE 3</text>
+<text x="396" y="384" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Coded data in from SIC1</text>
+<text x="396" y="402" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Video out (CCIR 656), audio out (I2S)</text>
+<text x="396" y="420" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">I2C on GPIO 2 and 3</text>
+<text x="396" y="438" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Controller ports</text>
+<text x="396" y="466" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Not dumped: instruction ROM,</text>
+<text x="396" y="482" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">MPE 0 data ROM</text>
+<rect x="730" y="262" width="230" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="742" y="283" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">VIC1</text>
+<text x="778.8" y="283" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">SAA7128H</text>
+<text x="742" y="302" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">video encoder, then MM1540A</text>
+<rect x="730" y="342" width="230" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="742" y="363" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">AIC1</text>
+<text x="778.8" y="363" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">AK4382A DAC</text>
+<text x="742" y="382" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">stereo out; set up by FIC1</text>
+<rect x="730" y="422" width="230" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="742" y="443" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC13</text>
+<text x="786.0" y="443" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">PLL1700E</text>
+<text x="742" y="462" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">audio clocks from 27 MHz</text>
+<rect x="730" y="502" width="230" height="56" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="742" y="523" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC5</text>
+<text x="778.8" y="523" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">KS24C021 EEPROM</text>
+<text x="742" y="542" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">256 B settings, I2C address A0</text>
+<rect x="380" y="600" width="125" height="62" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="392" y="621" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC12</text>
+<text x="436.0" y="621" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">SDRAM</text>
+<text x="392" y="640" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">8 MB, Main Bus</text>
+<rect x="515" y="600" width="125" height="62" rx="8" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
+<text x="527" y="621" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC2</text>
+<text x="563.8" y="621" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">SDRAM</text>
+<text x="527" y="640" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">8 MB, System Bus</text>
+<rect x="730" y="600" width="110" height="62" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="742" y="621" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC8-10</text>
+<text x="800.4" y="621" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start"></text>
+<text x="742" y="640" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">74VHC574 x3</text>
+<text x="742" y="656" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">address latches</text>
+<rect x="850" y="600" width="110" height="62" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+<text x="862" y="621" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#59636e" font-weight="700" text-anchor="start">NIC11</text>
+<text x="906.0" y="621" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" font-weight="700" text-anchor="start">Flash</text>
+<text x="862" y="640" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">2 MB</text>
+<line x1="280" y1="125" x2="380" y2="125" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
+<text x="330" y="117" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="middle">CS2</text>
+<line x1="380" y1="145" x2="280" y2="222" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<text x="318" y="168" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="end">serial</text>
+<line x1="395" y1="160" x2="280" y2="312" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
+<text x="300" y="262" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="start">CS3 host port</text>
+<line x1="160" y1="256" x2="160" y2="290" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<line x1="160" y1="372" x2="160" y2="406" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
+<line x1="480" y1="160" x2="480" y2="186" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
+<text x="474" y="178" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="end">SIO0</text>
+<line x1="760" y1="160" x2="600" y2="211" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
+<text x="700" y="200" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="middle">SIO1, via CN8</text>
+<line x1="510" y1="236" x2="510" y2="262" stroke="#c2410c" stroke-width="1.5" marker-end="url(#arrow-c2410c)" marker-start="url(#arrow-c2410c)"/>
+<text x="518" y="254" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#c2410c" font-weight="400" text-anchor="start">chip select 0, GPIO 0/1</text>
+<line x1="280" y1="340" x2="380" y2="340" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<text x="330" y="332" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="middle">disc data</text>
+<text x="330" y="356" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="middle">8-bit, CDI</text>
+<line x1="640" y1="290" x2="730" y2="290" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<text x="685" y="282" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="middle">CCIR 656</text>
+<line x1="640" y1="370" x2="730" y2="370" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<text x="685" y="362" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="middle">I2S</text>
+<line x1="640" y1="450" x2="730" y2="450" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
+<text x="685" y="442" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="middle">27 MHz</text>
+<line x1="640" y1="490" x2="700" y2="490" stroke="#57606a" stroke-width="1.5"/>
+<line x1="700" y1="304" x2="700" y2="530" stroke="#57606a" stroke-width="1.5"/>
+<line x1="700" y1="304" x2="730" y2="304" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<line x1="700" y1="530" x2="730" y2="530" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<text x="706" y="520" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="start">I2C</text>
+<line x1="975" y1="125" x2="975" y2="370" stroke="#57606a" stroke-width="1.5"/>
+<line x1="960" y1="125" x2="975" y2="125" stroke="#57606a" stroke-width="1.5"/>
+<line x1="975" y1="370" x2="960" y2="370" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<line x1="442" y1="512" x2="442" y2="600" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow-2563eb)" marker-start="url(#arrow-2563eb)"/>
+<text x="447" y="560" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#2563eb" font-weight="400" text-anchor="start">Main Bus</text>
+<line x1="578" y1="512" x2="578" y2="600" stroke="#c2410c" stroke-width="1.5" marker-end="url(#arrow-c2410c)" marker-start="url(#arrow-c2410c)"/>
+<text x="583" y="560" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#c2410c" font-weight="400" text-anchor="start">System Bus</text>
+<line x1="640" y1="505" x2="760" y2="600" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<text x="700" y="585" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="end">ROM bus</text>
+<line x1="840" y1="631" x2="850" y2="631" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)"/>
+<line x1="380" y1="500" x2="280" y2="620" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow-57606a)" marker-start="url(#arrow-57606a)"/>
+<text x="318" y="580" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" fill="#59636e" font-weight="400" text-anchor="end">Polyface</text>
+<text x="28" y="690" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">From the N501 service manual (AH68-00885A, May 2001). FIC1's MRST resets MIC1, Sally and the NUON.</text>
 </svg>

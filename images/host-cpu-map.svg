@@ -3,7 +3,7 @@
 <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f6f8fa"/><line x1="0" y1="0" x2="0" y2="8" stroke="#d1d9e0" stroke-width="3"/></pattern></defs>
 <rect x="0.5" y="0.5" width="999" height="559" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
 <text x="28" y="40" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="21" fill="#1f2328" font-weight="700" text-anchor="start">Host CPU (MIC1, TMP91C219F) memory map</text>
-<text x="28" y="63" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">The drive and front-panel controller. 24-bit space; windows as the MIC2 program sets them up.</text>
+<text x="28" y="63" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">The drive controller. 8-bit bus with A0-A19 wired, so devices repeat every 1 MB; windows as MIC2 sets them up.</text>
 <rect x="160" y="96" width="340" height="48" rx="0" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
 <text x="174" y="117" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Internal IO</text>
 <text x="174" y="135" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">4 KB of on-chip registers</text>
@@ -16,51 +16,49 @@
 <text x="150" y="157" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">001000</text>
 <rect x="438.0" y="152" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
 <text x="464.0" y="165" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
-<rect x="160" y="192" width="340" height="70" rx="0" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
-<text x="174" y="213" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">CS3 window, to 7FFFFF</text>
-<text x="174" y="231" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">8-bit bus, waits from the WAIT pin</text>
+<rect x="160" y="192" width="340" height="60" rx="0" fill="#f6f8fa" stroke="#c8d1da" stroke-width="1.5"/>
+<text x="174" y="213" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">No device</text>
+<text x="174" y="231" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">outside the enabled windows</text>
 <text x="150" y="205" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">001800</text>
 <rect x="438.0" y="200" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
 <text x="464.0" y="213" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
-<rect x="160" y="262" width="340" height="56" rx="0" fill="#fff1f0" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="5 3"/>
-<text x="174" y="283" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Unknown device</text>
-<text x="174" y="301" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">two byte registers, read and written all the time</text>
-<text x="150" y="275" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">500000</text>
-<rect x="422.8" y="270" width="67.19999999999999" height="18" rx="9" fill="#ffebe9" stroke="#a40e26" stroke-width="1"/>
-<text x="456.4" y="283" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#a40e26" font-weight="700" text-anchor="middle">UNKNOWN</text>
-<rect x="160" y="318" width="340" height="52" rx="0" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
-<text x="174" y="339" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Rest of CS3</text>
-<text x="174" y="357" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">nothing seen yet</text>
-<text x="150" y="331" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">500002</text>
-<rect x="438.0" y="326" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
-<text x="464.0" y="339" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
-<rect x="160" y="370" width="340" height="64" rx="0" fill="#f6f8fa" stroke="#c8d1da" stroke-width="1.5"/>
-<text x="174" y="391" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Unused</text>
-<text x="174" y="409" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">CS0 and CS1 get windows here but are never enabled</text>
-<text x="150" y="383" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">800000</text>
-<rect x="438.0" y="378" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
-<text x="464.0" y="391" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
-<rect x="160" y="434" width="340" height="64" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
-<text x="174" y="455" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">CS2: MIC2 flash</text>
-<text x="174" y="473" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">256 KB A290021T at FC0000; 8-bit, no waits</text>
-<text x="150" y="447" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">F80000</text>
-<rect x="438.0" y="442" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
-<text x="464.0" y="455" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
-<rect x="160" y="498" width="340" height="44" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
-<text x="174" y="519" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Vector table</text>
-<text x="174" y="537" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">256 bytes, the top of the flash</text>
-<text x="150" y="511" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">FFFF00</text>
-<rect x="438.0" y="506" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
-<text x="464.0" y="519" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
-<text x="150" y="546" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">FFFFFF</text>
-<text x="545" y="116" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">What the program does</text>
-<text x="545" y="138" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Ticks a 1 ms timer interrupt (TMRA01, level 6)</text>
-<text x="545" y="157" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Takes INT0, INT1, INT4 and INT5 from outside</text>
-<text x="545" y="176" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Receives on serial channel 0, clocked by a peer</text>
-<text x="545" y="195" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Reads analogue inputs AN2 and AN3</text>
-<text x="545" y="232" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Open questions</text>
-<text x="545" y="254" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">What the device at 500000 is: SIC1's host</text>
-<text x="545" y="273" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">interface is the likely answer</text>
-<text x="545" y="292" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">What drives INT0, INT1, INT4, INT5 and the serial link</text>
-<text x="545" y="311" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">How it talks to the NUON</text>
+<rect x="160" y="252" width="340" height="76" rx="0" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="174" y="273" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">CS3: SIC1 host port</text>
+<text x="174" y="291" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">KS1454 DSP; A0 picks index or data. The</text>
+<text x="174" y="307" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">program uses 500000-500001; waits from DSPWAIT</text>
+<text x="150" y="265" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">400000</text>
+<rect x="438.0" y="260" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
+<text x="464.0" y="273" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
+<rect x="160" y="328" width="340" height="64" rx="0" fill="#f6f8fa" stroke="#c8d1da" stroke-width="1.5"/>
+<text x="174" y="349" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">No device</text>
+<text x="174" y="367" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">CS0 and CS1 get windows here but are never enabled</text>
+<text x="150" y="341" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">800000</text>
+<rect x="438.0" y="336" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
+<text x="464.0" y="349" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
+<rect x="160" y="392" width="340" height="64" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
+<text x="174" y="413" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">CS2: MIC2 flash</text>
+<text x="174" y="431" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">256 KB A290021T, at F80000 and FC0000</text>
+<text x="150" y="405" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">F80000</text>
+<rect x="438.0" y="400" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
+<text x="464.0" y="413" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
+<rect x="160" y="456" width="340" height="44" rx="0" fill="#fef3c7" stroke="#c2410c" stroke-width="1.5"/>
+<text x="174" y="477" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Vector table</text>
+<text x="174" y="495" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">256 bytes, the top of the flash</text>
+<text x="150" y="469" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">FFFF00</text>
+<rect x="438.0" y="464" width="52.0" height="18" rx="9" fill="#dafbe1" stroke="#116329" stroke-width="1"/>
+<text x="464.0" y="477" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#116329" font-weight="700" text-anchor="middle">KNOWN</text>
+<text x="150" y="504" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">FFFFFF</text>
+<text x="545" y="116" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Other connections</text>
+<text x="545" y="138" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Serial channel 0 to Sally, the NUON's bridge:</text>
+<text x="545" y="157" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">SRQ0 out on P71, RRQ0 in on INT1</text>
+<text x="545" y="176" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">RF amp (RIC1) over P83-P85</text>
+<text x="545" y="195" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">AN0-AN3: SENSE, SLOCK, MIRR, RFO</text>
+<text x="545" y="214" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Reset (MRST) from the front controller</text>
+<text x="545" y="247" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">What the program does</text>
+<text x="545" y="269" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Ticks a 1 ms timer interrupt (TMRA01, level 6)</text>
+<text x="545" y="288" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Writes SIC1 registers A8 and BE, polls D9</text>
+<text x="545" y="321" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Open questions</text>
+<text x="545" y="343" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">SIC1's registers and what D9 reports</text>
+<text x="545" y="362" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Sally's protocol</text>
+<text x="545" y="381" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e" font-weight="400" text-anchor="start">Which pin the DSP's interrupt reaches (INT0?)</text>
 </svg>
