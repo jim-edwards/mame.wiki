@@ -7,6 +7,7 @@ The NUON chip's own map comes from VM Labs' *NUON architecture manual* (revision
 | 🟢 **Known** | Documented by VM Labs, or read from the firmware or a dump |
 | 🟡 **Inferred** | Follows from how the firmware uses it; not yet confirmed on hardware |
 | 🔴 **Unknown** | Still to be mapped (see [Gaps to map next](#gaps-to-map-next)) |
+| ⚪ **Not emulated** | Known part, no MAME model yet (chip table only) |
 
 ## The board
 
