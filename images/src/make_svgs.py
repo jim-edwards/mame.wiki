@@ -296,32 +296,39 @@ def flash():
 
 
 def host_map():
-    s = Svg(1000, 500, "TMP91C219F host CPU memory map")
+    s = Svg(1000, 560, "TMP91C219F host CPU memory map")
     s.header("Host CPU (MIC1, TMP91C219F) memory map",
-             "The drive and front-panel controller. 24-bit space, Multi-Chip Mode (BOOT pin high).")
-    x0, bw = 160, 330
+             "The drive and front-panel controller. 24-bit space; windows as the MIC2 program sets them up.")
+    x0, bw = 160, 340
     rows = [
-        ("000000", 52, "Internal IO", "4 KB of on-chip registers", "known", BUS["chip"]),
-        ("001000", 52, "Internal RAM", "2 KB", "known", BUS["chip"]),
-        ("001800", 150, "External memory", "servo DSP, NUON link, front panel? Not mapped yet", "unknown", ("#fff1f0", "#cf222e")),
-        ("FC0000", 72, "MIC2 flash", "256 KB, A290021T (dumped: ver1.2.mic2)", "known", BUS["other"]),
-        ("FFFF00", 52, "Vector table", "256 bytes, the top of the flash", "known", BUS["other"]),
+        ("000000", 48, "Internal IO", "4 KB of on-chip registers", "known", BUS["chip"]),
+        ("001000", 48, "Internal RAM", "2 KB; stack at 001180", "known", BUS["chip"]),
+        ("001800", 70, "CS3 window, to 7FFFFF", "8-bit bus, waits from the WAIT pin", "known", BUS["main"]),
+        ("500000", 56, "Unknown device", "two byte registers, read and written all the time", "unknown", ("#fff1f0", "#cf222e")),
+        ("500002", 52, "Rest of CS3", "nothing seen yet", "known", BUS["main"]),
+        ("800000", 64, "Unused", "CS0 and CS1 get windows here but are never enabled", "known", BUS["reserved"]),
+        ("F80000", 64, "CS2: MIC2 flash", "256 KB A290021T at FC0000; 8-bit, no waits", "known", BUS["other"]),
+        ("FFFF00", 44, "Vector table", "256 bytes, the top of the flash", "known", BUS["other"]),
     ]
     y = 96
     for start, h, name, note, status, (fill, stroke) in rows:
         s.rect(x0, y, bw, h, fill, stroke, r=0, dash="5 3" if status == "unknown" else None)
-        s.text(x0 + 14, y + 22, name, size=14, weight=700)
-        s.text(x0 + 14, y + 40, note, size=11.5, fill=MUTED)
+        s.text(x0 + 14, y + 21, name, size=14, weight=700)
+        s.text(x0 + 14, y + 39, note, size=11.5, fill=MUTED)
         s.text(x0 - 10, y + 13, start, size=12, anchor="end", mono=True)
-        s.badge(x0 + bw - 10, y + 22, status, anchor="end")
+        s.badge(x0 + bw - 10, y + 21, status, anchor="end")
         y += h
     s.text(x0 - 10, y + 4, "FFFFFF", size=12, anchor="end", mono=True)
-    gx = 540
+    gx = 545
     notes = [
-        ("What it does", ["Runs the DVD drive through the S5L1454 servo DSP (SIC1)",
-                          "and probably relays the front panel and IR remote", "from the uPD78F0233 (FIC1)."]),
-        ("Open questions", ["Where SIC1's registers sit in this space", "How it talks to the NUON (host interface",
-                            "id 72, a serial link, or via NIC7)", "Whether its 2 KB boot ROM matters (BOOT is tied high)"]),
+        ("What the program does", ["Ticks a 1 ms timer interrupt (TMRA01, level 6)",
+                                   "Takes INT0, INT1, INT4 and INT5 from outside",
+                                   "Receives on serial channel 0, clocked by a peer",
+                                   "Reads analogue inputs AN2 and AN3"]),
+        ("Open questions", ["What the device at 500000 is: SIC1's host",
+                            "interface is the likely answer",
+                            "What drives INT0, INT1, INT4, INT5 and the serial link",
+                            "How it talks to the NUON"]),
     ]
     yy = 116
     for head, lines in notes:

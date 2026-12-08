@@ -28,7 +28,7 @@ Two processors share the work:
 | AK4382A | stereo I2S DAC | not emulated; the speakers are stereo to match | 🟡 |
 | PLL1700E (NIC13) | audio clocks from the NUON's 27 MHz | not emulated | ⚪ |
 | MM1540A | analogue video driver | nothing to emulate | – |
-| TMP91C219F (MIC1) | host CPU | a TMP95C061 stands in. It has its registers at `000000`-`00007F` and no RAM; the TMP91C219F has 4 KB of I/O at `000000`-`000FFF` and 2 KB of RAM at `001000`-`0017FF`, so the MIC2 program needs a TMP91C219F device | ⚪ |
+| TMP91C219F (MIC1) | host CPU | `TMP91C219`, written for this from Toshiba's data sheet: ports, interrupts, micro DMA, timers, serial channel, A/D converter, watchdog. Runs the MIC2 program | 🟡 |
 | uPD78F0233 (FIC1) | front panel, remote, VFD | a uPD78053 stands in; its flash is not dumped | 🔴 |
 | KS999F, S5L1462A, S5L1454A | glue, RF, servo DSP | not emulated | ⚪ |
 
@@ -105,7 +105,13 @@ flowchart LR
 
 ![TMP91C219F memory map](images/host-cpu-map.svg)
 
-The TMP91C219F's BOOT pin is tied high (Multi-Chip Mode), so it starts from the external flash at `FC0000` and its 2 KB boot ROM is not used. Only the on-chip areas and the flash are mapped; everything the chip reaches on its external bus is still unknown.
+The TMP91C219F's BOOT pin is tied high (Multi-Chip Mode), so it starts from the external flash at `FC0000` and its 2 KB boot ROM is not used.
+
+The windows above are the ones the MIC2 program sets up in its first few instructions (MSAR, MAMR and BnCS at `0000C2`-`0000CF`). Running it in MAME shows the rest:
+
+- It disables the watchdog, sets the clock gear to full speed (20 MHz), and runs timers 0 and 1 as one 16-bit timer on a 1 ms period. The interrupt handler keeps a decimal clock in RAM at `001238`-`00123F`, which stays exactly in step with emulated time.
+- Its only external accesses are to two byte registers at `500000` and `500001`: more than 200,000 a second, written and read. The pattern looks like an address register and a data register. The S5L1454 servo DSP (SIC1) is the likely owner.
+- INT0 (falling edge), INT1, INT4 and INT5 (rising edges), serial channel 0 (I/O interface mode, clocked from outside) and analogue inputs AN2 and AN3 are all set up. What drives them is still to be found.
 
 ## Gaps to map next
 
@@ -122,11 +128,11 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 | 7 | Where the KS24C021 EEPROM is wired | Player settings | Disassemble the HAL's `NVREAD`/`NVWRITE` (no hardware needed); check whether it uses the Serial Peripheral Bus | 📝 desk work |
 | 8 | NUON ↔ TMP91C219F link | Drive control, tray, front panel | HAL disassembly (drive calls), schematic, logic analyser | 📝 desk work |
 | 9 | NIC7 (KS999F "Sally") | ROM bus address latches? Glue? | Schematic | 📝 needs the service manual |
-| 10 | TMP91C219F external map | Running the host CPU at all | Disassemble the MIC2 flash | 📝 desk work |
+| 10 | TMP91C219F external map | Running the host CPU at all | Chip selects found from the MIC2 program; the device at `500000` and what drives INT0, INT1, INT4, INT5 and the serial link are left | 🟡 partly mapped |
 | 11 | Disc data path (S5L1454 to the NUON's coded data interface) | Playing anything from a disc | Schematic, HAL disassembly | 📝 desk work |
 | 12 | uPD78F0233 internal flash | Front panel and remote | Needs a dump from a real chip | 🔴 hardware |
 
-⏳ waiting on the first probe disc run · 📝 not started · 🔴 needs new hardware work
+⏳ waiting on the first probe disc run · 🟡 partly mapped · 📝 not started · 🔴 needs new hardware work
 
 ## Sources
 
