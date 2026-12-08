@@ -17,6 +17,20 @@ Two processors share the work:
 - **NUON** (NIC1, Aries 2.1): runs the BIOS, Samsung's player application, the MPEG/AC-3 decoder (VM Labs' Presentation Engine), the menus and NUON games. It drives video, audio and the controller ports.
 - **TMP91C219F** (MIC1): a TLCS-900 microcontroller with its own 256 KB flash. It presumably runs the drive through the S5L1454 servo DSP. How it talks to the NUON is one of the open questions.
 
+### Chips in MAME
+
+| Chip | Job | In MAME | |
+|---|---|---|---|
+| NUON Aries 2.1 (NIC1) | everything | `NUON_ARIES2`: memory maps and registers, no instructions yet | 🟡 |
+| KS24C021 (NIC5) | player settings | `I2C_24C02` with the dumped contents; not connected. The NUON's Serial Peripheral Bus (I2C, GPIO 2 and 3) is the likely host | 🟡 |
+| SAA7128H (VIC1) | CCIR 656 to analogue video, set up over I2C | not emulated. The screen uses CCIR 601 NTSC timing: 13.5 MHz, 858 × 525, 720 × 480 visible | 🟡 |
+| AK4382A | stereo I2S DAC | not emulated; the speakers are stereo to match | 🟡 |
+| PLL1700E (NIC13) | audio clocks from the NUON's 27 MHz | not emulated | ⚪ |
+| MM1540A | analogue video driver | nothing to emulate | – |
+| TMP91C219F (MIC1) | host CPU | a TMP95C061 stands in. It has its registers at `000000`-`00007F` and no RAM; the TMP91C219F has 4 KB of I/O at `000000`-`000FFF` and 2 KB of RAM at `001000`-`0017FF`, so the MIC2 program needs a TMP91C219F device | ⚪ |
+| uPD78F0233 (FIC1) | front panel, remote, VFD | a uPD78053 stands in; its flash is not dumped | 🔴 |
+| KS999F, S5L1462A, S5L1454A | glue, RF, servo DSP | not emulated | ⚪ |
+
 ## NUON address space
 
 ![NUON address space on the DVD-N501](images/nuon-address-space.svg)
@@ -104,7 +118,7 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 | 4 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | Probe disc v1's dumps run past the ends of the ROMs and tag RAMs; the data and instruction RAM windows still need a test | ⏳ disc v1 |
 | 5 | Other Bus IO (`FFF00000`) | Unknown registers the BIOS may touch | Probe disc reads, BIOS disassembly | 📝 next disc |
 | 6 | System ROM / SRAM 0 and 1 (`90000000`, `A0000000`) | Whether anything is fitted | Probe disc v1 reads 64 KB at `90000000`; `A0000000` still to do; system bus setup registers | ⏳ disc v1 |
-| 7 | Where the KS24C021 EEPROM is wired | Player settings | Disassemble the HAL's `NVREAD`/`NVWRITE` (no hardware needed) | 📝 desk work |
+| 7 | Where the KS24C021 EEPROM is wired | Player settings | Disassemble the HAL's `NVREAD`/`NVWRITE` (no hardware needed); check whether it uses the Serial Peripheral Bus | 📝 desk work |
 | 8 | NUON ↔ TMP91C219F link | Drive control, tray, front panel | HAL disassembly (drive calls), schematic, logic analyser | 📝 desk work |
 | 9 | NIC7 (KS999F "Sally") | ROM bus address latches? Glue? | Schematic | 📝 needs the service manual |
 | 10 | TMP91C219F external map | Running the host CPU at all | Disassemble the MIC2 flash | 📝 desk work |

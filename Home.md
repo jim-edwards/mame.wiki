@@ -15,6 +15,7 @@ This fork of [MAME](https://github.com/mamedev/mame) works on emulating the **VM
 | N501 NUON memory map | 🟡 SDRAM and flash mapped; several areas still unknown |
 | MPE instruction set | ⚪ disassembler only (Olivier Galibert's `nuondasm.cpp`) |
 | Communication Bus, DMA, video, audio | ⚪ not started |
-| Host CPU (TMP91C219F) | ⚪ only its flash is mapped |
+| Host CPU (TMP91C219F) | ⚪ only its flash is mapped; a TMP95C061 stands in, which cannot run its program |
+| Other board chips | 🟡 EEPROM loaded but not connected; NTSC screen timing; stereo output. See [the board](N501-Memory-Map#chips-in-mame) |
 
 Ground truth comes from a real DVD-N501 running test discs built with the NUON SDK ([nuon-probe](https://github.com/jim-edwards/nuon-probe)): their results become MAME's reference for timing and behaviour.

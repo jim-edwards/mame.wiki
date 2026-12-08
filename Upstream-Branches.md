@@ -18,6 +18,8 @@ gitGraph
     commit id: "cpu/nuon: Aries 2 + MPEs"
     branch "nuon/02-n501-nuon-maps"
     commit id: "dvd-n5xx: NUON memory map"
+    branch "nuon/03-n501-board"
+    commit id: "dvd-n5xx: EEPROM, screen, stereo"
     branch nuon-dev
     commit id: "work in progress" type: HIGHLIGHT
 ```
@@ -26,6 +28,7 @@ gitGraph
 |---|---|---|---|
 | 1 | [`nuon/01-aries2-device`](https://github.com/jim-edwards/mame/tree/nuon/01-aries2-device) | `cpu/nuon`: an Aries 2 chip device (Main Bus and Other Bus spaces, the MPE windows) and four MPE devices with their local memory and registers. Builds the NUON core, which was disassembler-only. No instructions execute yet. | builds for the N501 and passes validation; full build still to do |
 | 2 | [`nuon/02-n501-nuon-maps`](https://github.com/jim-edwards/mame/tree/nuon/02-n501-nuon-maps) | `samsung/dvd-n5xx.cpp`: the NUON hooked up with its SDRAM and boot flash; the memory map and the open questions in the driver header. | builds for the N501 and passes validation; full build still to do |
+| 3 | [`nuon/03-n501-board`](https://github.com/jim-edwards/mame/tree/nuon/03-n501-board) | `samsung/dvd-n5xx.cpp`: the KS24C021 as an I2C 24C02 with the dumped contents (not connected yet), CCIR 601 NTSC screen timing, stereo speakers, and a list of how each chip on the board is emulated. | builds for the N501 and passes validation; full build still to do |
 
 Planned next, each its own branch: the MPE instruction decoder and execution, the Communication Bus, DMA, the video output unit, then the boot path.
 
