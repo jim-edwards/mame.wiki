@@ -1,0 +1,37 @@
+How the NUON work in this fork is split so it can go to [mamedev/mame](https://github.com/mamedev/mame) as pull requests.
+
+## Rules
+
+- **`master`** follows `mamedev/mame` `master`. Nothing else is committed to it.
+- **`nuon/NN-topic`** branches form a stack. Each holds one reviewable change and starts from the branch before it. They go upstream in number order: each pull request is opened after the one before it is merged, and the next branch is rebased onto the new upstream `master` first.
+- **`nuon-dev`** is the working branch: the whole stack, plus work not yet split into a `nuon/` branch. New work starts here and is moved into `nuon/` branches before it goes upstream.
+- Changes that don't depend on the stack (a new ROM set, a fix elsewhere in MAME) get their own branch from `master`, outside the numbering.
+
+Before a pull request, check it against MAME's [contributing guidelines](https://docs.mamedev.org/contributing/index.html) and [C++ guidelines](https://docs.mamedev.org/contributing/cxx.html): descriptive commit messages, a full build that completes (and a `DEBUG=1` build), `VERBOSE` set to 0, no commented-out code, files cleaned with `srcclean`, and new files headed with `// license:BSD-3-Clause` and `// copyright-holders:`.
+
+## The stack
+
+```mermaid
+gitGraph
+    commit id: "upstream master"
+    branch "nuon/01-aries2-device"
+    commit id: "cpu/nuon: Aries 2 + MPEs"
+    branch "nuon/02-n501-nuon-maps"
+    commit id: "dvd-n5xx: NUON memory map"
+    branch nuon-dev
+    commit id: "work in progress" type: HIGHLIGHT
+```
+
+| Order | Branch | Change | State |
+|---|---|---|---|
+| 1 | [`nuon/01-aries2-device`](https://github.com/jim-edwards/mame/tree/nuon/01-aries2-device) | `cpu/nuon`: an Aries 2 chip device (Main Bus and Other Bus spaces, the MPE windows) and four MPE devices with their local memory and registers. Builds the NUON core, which was disassembler-only. No instructions execute yet. | builds for the N501 and passes validation; full build still to do |
+| 2 | [`nuon/02-n501-nuon-maps`](https://github.com/jim-edwards/mame/tree/nuon/02-n501-nuon-maps) | `samsung/dvd-n5xx.cpp`: the NUON hooked up with its SDRAM and boot flash; the memory map and the open questions in the driver header. | builds for the N501 and passes validation; full build still to do |
+
+Planned next, each its own branch: the MPE instruction decoder and execution, the Communication Bus, DMA, the video output unit, then the boot path.
+
+## Building just the N501
+
+```sh
+make SUBTARGET=n501 SOURCES=src/mame/samsung/dvd-n5xx.cpp -j8
+./n501 -validate n501
+```
