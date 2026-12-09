@@ -8,4 +8,8 @@
   - [Boot flash](N501-Memory-Map#boot-flash-nic11)
   - [Host CPU](N501-Memory-Map#host-cpu-mic1)
   - [Gaps to map next](N501-Memory-Map#gaps-to-map-next)
+- [Hardware Tests](Hardware-Tests)
+  - [The MPE pipeline](Hardware-Tests#the-mpe-pipeline)
+  - [Caches and memory](Hardware-Tests#caches-and-memory)
+  - [The BIOS in RAM](Hardware-Tests#the-bios-in-ram)
 - [Upstream Branches](Upstream-Branches)
