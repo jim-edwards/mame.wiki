@@ -13,6 +13,7 @@ Runs so far:
 |---|---|---|
 | 2026-12-09 | 1.0 | All 511 results (video). S/PDIF not bit-exact. |
 | 2026-12-09 | 1.1 | All results, the BIOS RAM and table dumps (video), and where each fault stopped |
+| 2026-12-09 | 1.2 | All 547 results; the conflict mapped; ALU flags from known `cc`; MPE 0's data ROM, cache tags and control registers |
 
 ## The MPE pipeline
 
@@ -35,6 +36,14 @@ A producer and a consumer were run 0 to 6 packets apart; the test then reported 
 
 A load followed in the very next packet by an `mv_s` sets `excepsrc` bit 4, *regfile mem-write port conflict*, and the MPE halts. With one packet between them, nothing happens.
 
+| Load, then | `mv_s` next packet | one `nop` between | two `nop`s |
+|---|---|---|---|
+| `ld_s (r19),r21` | fault | ok | ok |
+| `ld_v (r19),v6` | fault | ok | ok |
+| `ld_s rx,r21` (control register) | fault | ok | |
+
+The same on MPEs 0, 1 and 2. A load followed straight away by another load, or by a store to a control register, does not fault.
+
 This fits the latencies above. A load writes its register two ticks after it issues, an `mv_s` one tick after, and both go through the same register-file write port. With the `mv_s` straight after the load, the two writes land on the same tick. 🟡
 
 What was seen:
@@ -44,7 +53,9 @@ What was seen:
 - `ld_s` or `ld_v`, a `nop`, then `mv_s`: no fault (the probe's own Communication Bus code does this all the time).
 - `ld_s` then `st_s`, `ld_s` then `add`: no fault.
 
-Disc 1.2 maps the pairs one at a time: a scalar, vector and control-register load each followed by `mv_s` at 0, 1 and 2 packets, plus two loads in a row.
+### Control register writes 🟢
+
+`st_s r20,rx` followed in the next packet by `ld_s rx,r21` reads the new value.
 
 ### Branches 🟢
 
@@ -53,6 +64,37 @@ Disc 1.2 maps the pairs one at a time: a scalar, vector and control-register loa
 | The other 69 instruction forms tested, on each of MPEs 0-2 | 1 |
 | `bra`, taken or always, with a `nop` delay slot | 3 |
 | `bra` with its delay slots filled | 1.67 |
+
+## Local memory 🟢
+
+What MPE 0's loads could read, and where they faulted:
+
+| Region | MPE 0 | MPEs 1 and 2 |
+|---|---|---|
+| Data ROM, `20000000` | 16 KB, then a fault at `20004000` | faults at once |
+| Instruction ROM, `20200000` | faults at once (`ld_s`) | faults at once |
+| Data tags, `20400000` | 1 KB, then a fault | |
+| Instruction tags, `20480000` | 1 KB, then a fault | |
+
+### MPE 0's data ROM
+
+The probe read all 16 KB, and its CRC matched the one the player computed:
+
+- CRC32 `2faf1c47`
+- SHA-1 `9348633ce32fbbe2f2691722b4e0b3e548a4ce8c`
+
+The tables start where the Aries device's notes say: reciprocal at `0000`, sine at `0200`, reciprocal square root at `0604`, AC-3 at `0940`, MPEG audio at `2ff0`. The last non-zero word is at `3fc4`.
+
+### Cache tags
+
+After the tests, MPE 0's data tags held addresses in the System Bus region the probe had swept. Its instruction tags held addresses inside the BIOS in System Bus SDRAM (`8078C000-807A05C0`): MPE 0 runs BIOS code through its instruction cache.
+
+### Not read yet 🟡
+
+- MPE 2's instruction ROM over Main Bus DMA from `21200000`: 32 KB of zeros, then the DMA never finished.
+- Other Bus DMA from the flash (`F0000000`) and SRAM 0 (`90000000`) never finished.
+
+Disc 1.3 reads each MPE's instruction ROM by DMA from its own local memory, and says where a failed dump stopped.
 
 ## Caches and memory
 
@@ -112,4 +154,9 @@ The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump 
 Nuance, the other NUON emulator, ran the same disc. The useful differences for anyone writing a core:
 
 - Nuance shows load and `mul` results to the very next packet, and has no port-conflict exception.
-- ALU results and flags: 12 of the 19 operations tested (`add`, `sub`, `and`, `or`, `eor`, `cmp`, `abs`, `neg`, `as`, `ls`, `rot`, `msb`) match the hardware exactly over 128 operand sets once both start from the same flags. The rest differed only in flags inherited from earlier code, which disc 1.0 did not reset; disc 1.2 tests them from known flags, including carry in and `addwc`'s sticky Z.
+- ALU results and flags match the hardware exactly. Disc 1.2 ran 25 operations from known flags, 128 operand sets each, and every result and flag agreed. The operations:
+  - `add`, `sub`, `addwc` and `subwc`, with carry and Z preset
+  - `mul`, `addm`, `subm` and `butt`
+  - `msb`, `abs`, `neg` and `cmp`
+  - the shifts and the logic operations
+- The flags one test leaves for the next differ. Before `t8_add`, `cc` was `0x01` on the player and `0x81` in Nuance.
