@@ -14,6 +14,7 @@ Runs so far:
 | 2026-12-09 | 1.0 | All 511 results (video). S/PDIF not bit-exact. |
 | 2026-12-09 | 1.1 | All results, the BIOS RAM and table dumps (video), and where each fault stopped |
 | 2026-12-09 | 1.2 | All 547 results; the conflict mapped; ALU flags from known `cc`; MPE 0's data ROM, cache tags and control registers |
+| 2026-12-09 | 1.3 | All 550 results; MPE 0's instruction ROM (the boot loader); what a failed access raises |
 
 ## The MPE pipeline
 
@@ -53,9 +54,13 @@ What was seen:
 - `ld_s` or `ld_v`, a `nop`, then `mv_s`: no fault (the probe's own Communication Bus code does this all the time).
 - `ld_s` then `st_s`, `ld_s` then `add`: no fault.
 
-### Control register writes 🟢
+### Results that arrive at once 🟢
 
-`st_s r20,rx` followed in the next packet by `ld_s rx,r21` reads the new value.
+Each of these reads the new value in the very next packet:
+
+- `st_s r20,rx`, then `ld_s rx,r21`: a control register write.
+- `st_s r20,(r19)`, then `ld_s (r19),r21`: a store.
+- `mv_s r18,r19`, then `ld_s (r19),r21`: the load uses the new address.
 
 ### Branches 🟢
 
@@ -72,7 +77,7 @@ What MPE 0's loads could read, and where they faulted:
 | Region | MPE 0 | MPEs 1 and 2 |
 |---|---|---|
 | Data ROM, `20000000` | 16 KB, then a fault at `20004000` | faults at once |
-| Instruction ROM, `20200000` | faults at once (`ld_s`) | faults at once |
+| Instruction ROM, `20200000` | faults at once (`ld_s`); 128 bytes by DMA | faults at once; zeros by DMA |
 | Data tags, `20400000` | 1 KB, then a fault | |
 | Instruction tags, `20480000` | 1 KB, then a fault | |
 
@@ -89,12 +94,49 @@ The tables start where the Aries device's notes say: reciprocal at `0000`, sine 
 
 After the tests, MPE 0's data tags held addresses in the System Bus region the probe had swept. Its instruction tags held addresses inside the BIOS in System Bus SDRAM (`8078C000-807A05C0`): MPE 0 runs BIOS code through its instruction cache.
 
-### Not read yet 🟡
+### MPE 0's instruction ROM: the boot loader
 
-- MPE 2's instruction ROM over Main Bus DMA from `21200000`: 32 KB of zeros, then the DMA never finished.
-- Other Bus DMA from the flash (`F0000000`) and SRAM 0 (`90000000`) never finished.
+`ld_s` cannot read the instruction ROM, but a DMA from the MPE's own local memory can. MPE 0's instruction ROM is 128 bytes, repeated through `20200000-20207FFF`:
 
-Disc 1.3 reads each MPE's instruction ROM by DMA from its own local memory, and says where a failed dump stopped.
+- CRC32 `2a906ed2`
+- SHA-1 `513439918a1bafaaedb4aebff547cf8b3f9e2910`
+
+It holds 76 bytes of code:
+
+```
+20200000  ld_s    mpectl,r31
+20200002  nop
+20200004  asr     #28,r31
+20200006  bra     ne,2020001a,nop
+2020000a  mv_s    #$20480000,r0
+20200010  st_s    r0,(r0)            ; first instruction tag
+20200012  mv_s    #$f,r1
+20200014  asl     #28,r1
+20200016  jmp     (r1),nop           ; F0000000, the flash
+2020001a  mv_s    #$20000000,r0      ; data ROM
+20200020  mv_s    #$20000940,r1
+20200026  mv_s    #$20300000,r2      ; instruction RAM
+2020002c  mv_s    r2,r3
+2020002e  ld_s    (r0),r4 / add #4,r0     (four times, into v1)
+2020003e  cmp     r0,r1
+20200040  bra     ne,2020002e
+20200042  st_v    v1,(r2)
+20200046  add     #16,r2
+20200048  jmp     (r3)               ; 20300000
+```
+
+- **Top four bits of `mpectl` clear:** MPE 0 writes its first instruction tag and jumps to the flash at `F0000000`.
+- **Otherwise:** it copies the first `940` bytes of the data ROM into instruction RAM and runs them.
+
+During the tests those bits read clear. 🟡 Which path a real boot takes, and what sets those bits, is not measured.
+
+MPE 2 reads zeros over the same range, so only MPE 0 has an instruction ROM. `20208000-2020FFFF` returns the same 32 KB on MPE 0 and MPE 2. It is not code and not in the flash, and it is not understood yet.
+
+### Faults and hangs 🟢
+
+- A load from something that is not fitted sets `excepsrc` bit 7 (`0x80`). That covers the instruction ROM, the data ROM past 16 KB (or on MPEs 1 and 2), and the tag RAMs past 1 KB.
+- Other Bus DMA from the flash (`F0000000`) or SRAM 0 (`90000000`) never finishes, and raises no exception.
+- Main Bus DMA from MPE 2's `21200000` returned 32 KB of zeros, then never finished.
 
 ## Caches and memory
 
