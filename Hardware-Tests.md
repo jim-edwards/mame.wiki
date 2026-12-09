@@ -110,6 +110,4 @@ The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump 
 Nuance, the other NUON emulator, ran the same disc. The useful differences for anyone writing a core:
 
 - Nuance shows load and `mul` results to the very next packet, and has no port-conflict exception.
-- Nuance sets `modge` (cc bit 7) after almost every ALU instruction; the hardware leaves it clear.
-- `addwc` and `subwc` give results one off from the hardware in two operand sets each.
-- A few carry and negative flag results differ for `addm`, `subm`, `msb`, `mul`, `and`, `or`, `eor` and `rot`.
+- ALU results and flags: 12 of the 19 operations tested (`add`, `sub`, `and`, `or`, `eor`, `cmp`, `abs`, `neg`, `as`, `ls`, `rot`, `msb`) match the hardware exactly over 128 operand sets once both start from the same flags. The rest differed only in flags inherited from earlier code, which disc 1.0 did not reset; disc 1.2 tests them from known flags, including carry in and `addwc`'s sticky Z.
