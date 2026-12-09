@@ -105,6 +105,8 @@ Ticks per linear transfer, started and waited for from MPE 1 or 2:
 
 The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump from this player matches **BIOS 1.3.52** from Samsung's firmware update disc byte for byte over its 116 KB, except 32 bytes of variables at `8078E8E0`. The flash in MAME's `n501` ROM set (`ver1.2`) differs from it in 9 bytes of that range, so this player has had the update.
 
+`80000000` holds the BIOS call table: 47 entries of eight bytes, each a `jmp` into the BIOS (`80000000: jmp 8078A928`, ..., `80000040: jmp 80785000`), followed by more BIOS code.
+
 ## Where Nuance differs
 
 Nuance, the other NUON emulator, ran the same disc. The useful differences for anyone writing a core:
