@@ -148,7 +148,7 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 |---|---|---|---|---|
 | 1 | NUON instruction ROM (`20200000`): size and contents | Nothing boots without it | Probe disc v1 dumps 64 KB of it from MPEs 0-2 (by load and by DMA) | ⏳ disc v1 |
 | 2 | MPE 0 data ROM (`20000000`) | Audio decoding and BIOS math use its tables | Probe disc v1 dumps 64 KB from MPEs 0-2 | ⏳ disc v1 |
-| 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Disassemble the HAL's drive and front panel calls; a logic analyser on the serial links | 📝 desk work |
+| 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Probe disc v1's last test reads 64 KB at `90000000`: 512 copies of the 32 registers (data on D16-23), which shows the constant ones, the ones that change, and whether reading drains anything. Then disassemble the HAL's drive and front panel calls, and put a logic analyser on the serial links. The A23 half (`90800000`) is for a later disc | ⏳ disc v1 |
 | 4 | KS1454 DSP's registers | Running the drive in MAME | Disassemble MIC2's DSP routines; the DSP's data sheet if one turns up | 📝 desk work |
 | 5 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | Probe disc v1's dumps run past the ends of the ROMs and tag RAMs; the data and instruction RAM windows still need a test | ⏳ disc v1 |
 | 6 | Whether each SDRAM mirrors above its 8 MB | Code that strays past the end | Probe disc test writing marks at 8 MB steps on both buses | 📝 next disc |
