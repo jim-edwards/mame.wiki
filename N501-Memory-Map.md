@@ -92,15 +92,15 @@ Every MPE sees its own memory at `20000000`, as if it were MPE 0. Other MPEs, an
 
 | Address | Name | MPE 0 | MPE 1 | MPE 2 | MPE 3 | |
 |---|---|---|---|---|---|---|
-| `20000000` | `dtrom` data ROM | 16 KB | – | – | – | 🔴 not dumped |
+| `20000000` | `dtrom` data ROM | 16 KB | – | – | – | 🟢 dumped |
 | `20100000` | `dtram` data RAM | 8 KB | 4 KB | 4 KB | 4 KB | 🟢 |
-| `20200000` | `irom` instruction ROM | ? | ? | ? | ? | 🔴 not dumped |
+| `20200000` | `irom` instruction ROM | 128 B, repeated to 32 KB | ? | – | ? | 🟢 MPE 0 dumped |
 | `20300000` | `iram` instruction RAM | 8 KB | 4 KB | 4 KB | 4 KB | 🟢 |
 | `20400000` | `dtags` data cache tags | 1 KB | – | – | 512 B | 🟢 |
 | `20480000` | `itags` instruction cache tags | 1 KB | – | – | 512 B | 🟢 |
 | `20500000` | `ctlreg` control registers | 256 slots, one per 16 bytes, up to `20500FF0` | | | | 🟢 |
 
-MPE 0's data ROM holds lookup tables: reciprocal at `+0000`, sine at `+0200`, reciprocal square root at `+0604`, AC-3 tables at `+0940` and MPEG audio tables at `+2FF0`.
+MPE 0's data ROM holds lookup tables: reciprocal at `+0000`, sine at `+0200`, reciprocal square root at `+0604`, AC-3 tables at `+0940` and MPEG audio tables at `+2FF0`. Its instruction ROM is the boot loader. Both are on the [Hardware Tests](Hardware-Tests#local-memory-) page, with what a load past the end of each raises.
 
 ## Boot flash (NIC11)
 
@@ -110,17 +110,17 @@ The NUON boots from the 2 MB AT49BV1614 flash on its ROM bus. That bus is 8 bits
 
 ```mermaid
 flowchart LR
-    R([Reset]) --> I["Instruction ROM<br/>(not dumped)"]
-    I -. "copies the start of the flash<br/>into IRAM (guess)" .-> S["F0000000<br/>boot stub"]
+    R(["Reset: MPE 0 runs,<br/>MPEs 1-3 halted"]) --> I["MPE 0 instruction ROM<br/>(128-byte boot loader)"]
+    I -- "top bits of mpectl clear:<br/>jmp F0000000" --> S["F0000000<br/>boot stub"]
     S --> D["F0000800<br/>SDRAM and clocks"]
     D --> L["F0004200 loader<br/>jump table to 80000000<br/>BIOS to 80785000"]
     L --> B["BIOS 1.3.52"]
     B --> H["hal (F0040000)<br/>Samsung HAL"]
     B --> T["target (F00B0000)<br/>player application"]
     T -- LoadPE --> P["pe (F0060000)<br/>Presentation Engine"]
-    classDef unknown stroke:#cf222e,stroke-dasharray:5 3,fill:#ffebe9;
-    class I unknown;
 ```
+
+`configa` on MPE 0 says it comes out of reset running its instruction ROM; MPEs 1-3 come out halted. The boot loader jumps straight to the flash, unless the top four bits of `mpectl` are set; then it runs code copied from the data ROM instead. What sets those bits is not known yet.
 
 ## Host CPU (MIC1)
 
@@ -146,11 +146,11 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 
 | # | Gap | Why it matters | How to map it | Status |
 |---|---|---|---|---|
-| 1 | NUON instruction ROM (`20200000`): size and contents | Nothing boots without it | Probe disc v1 dumps 64 KB of it from MPEs 0-2 (by load and by DMA) | ⏳ disc v1 |
-| 2 | MPE 0 data ROM (`20000000`) | Audio decoding and BIOS math use its tables | Probe disc v1 dumps 64 KB from MPEs 0-2 | ⏳ disc v1 |
-| 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Probe disc v1's last test reads 64 KB at `90000000`: 512 copies of the 32 registers (data on D16-23), which shows the constant ones, the ones that change, and whether reading drains anything. Then disassemble the HAL's drive and front panel calls, and put a logic analyser on the serial links. The A23 half (`90800000`) is for a later disc | ⏳ disc v1 |
+| 1 | NUON instruction ROM (`20200000`): size and contents | Nothing boots without it | Dumped by DMA on disc 1.3: 128 bytes on MPE 0, nothing on MPE 2. See [the boot loader](Hardware-Tests#mpe-0s-instruction-rom-the-boot-loader). Still open: MPE 1 (its DMA was stuck), what sets the `mpectl` bits the loader tests, and the 32 KB at `20208000` | 🟡 MPE 0 done |
+| 2 | MPE 0 data ROM (`20000000`) | Audio decoding and BIOS math use its tables | Dumped on disc 1.2, by load and again by DMA on 1.3: 16 KB, CRC32 `2faf1c47`. See [the data ROM](Hardware-Tests#mpe-0s-data-rom) | 🟢 answered |
+| 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Discs 1.2 and 1.3 tried a DMA of 64 KB from `90000000` (512 copies of the 32 registers, data on D16-23). The DMA never finished and raised no exception, so the read needs another route: find how the HAL reaches Sally. Then disassemble the HAL's drive and front panel calls, and put a logic analyser on the serial links. The A23 half (`90800000`) is for a later disc | 📝 next disc |
 | 4 | KS1454 DSP's registers | Running the drive in MAME | Disassemble MIC2's DSP routines; the DSP's data sheet if one turns up | 📝 desk work |
-| 5 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | Probe disc v1's dumps run past the ends of the ROMs and tag RAMs; the data and instruction RAM windows still need a test | ⏳ disc v1 |
+| 5 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | The instruction ROM repeats through `20207FFF`. Loads past the data ROM (16 KB) and the tag RAMs (1 KB) fault with `excepsrc` bit 7. See [faults and hangs](Hardware-Tests#faults-and-hangs-). Still to test: the data and instruction RAM windows | 🟡 partly |
 | 6 | Whether each SDRAM mirrors above its 8 MB | Code that strays past the end | Probe disc test writing marks at 8 MB steps on both buses | 📝 next disc |
 | 7 | Other Bus IO (`FFF00000`) | Unknown registers the BIOS may touch | Probe disc reads, BIOS disassembly | 📝 next disc |
 | 8 | What the disc data interface's extra lines do (`TOS`, `SEL_CDI`, `DTER`, `CA_REQ`, `CAS_DATA`, through Sally) | Feeding sectors to the NUON | HAL disassembly | 📝 desk work |
@@ -161,7 +161,7 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 | – | What is at `90000000` and `A0000000` | | Sally; nothing | 🟢 schematic |
 | – | The host CPU's external map | | CS2 flash, CS3 DSP; see above | 🟢 schematic |
 
-⏳ waiting on the first probe disc run · 📝 not started · 🔴 needs new hardware work · 🟢 answered
+📝 not started · 🟡 partly answered · 🔴 needs new hardware work · 🟢 answered
 
 ## Sources
 

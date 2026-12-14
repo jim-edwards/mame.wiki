@@ -1,11 +1,12 @@
 What a real NUON does, measured on a Samsung DVD-N501 with the [nuon-probe](https://github.com/jim-edwards/nuon-probe) test disc. These are the numbers the MAME core has to match.
 
-The disc runs about 500 small tests on MPEs 0-2 and reports the results over the player's video output (data pages) and S/PDIF. Timings are in 54 MHz ticks, counted with the video timing generator's line and pixel counters over the Communication Bus.
+The disc runs about 500 small tests on MPEs 0-2, plus a few reads on MPE 3, where its own program runs. It reports the results over the player's video output (data pages) and S/PDIF. Timings are in 54 MHz ticks, counted with the video timing generator's line and pixel counters over the Communication Bus.
 
 | | Meaning |
 |---|---|
 | 🟢 **Measured** | Read from the hardware by the probe disc |
 | 🟡 **Inferred** | Follows from measurements; not tested directly yet |
+| 🔵 **Reported** | Measured independently on another N501; not yet repeated by the probe disc |
 
 Runs so far:
 
@@ -90,6 +91,11 @@ The probe read all 16 KB, and its CRC matched the one the player computed:
 
 The tables start where the Aries device's notes say: reciprocal at `0000`, sine at `0200`, reciprocal square root at `0604`, AC-3 at `0940`, MPEG audio at `2ff0`. The last non-zero word is at `3fc4`.
 
+Two stretches stand out:
+
+- **`0900-0933`:** `20000000`, then 12 longs pointing into the instruction ROM's window: `202001F4`, `202001FA`, `20200202`, `2020020C`, `202002DE`, `202002E0`, `20200330`, `20200334`, `20200424`, `2020042C`, `20200436`, `20200442`. The instruction ROM is only 128 bytes, so they point past its code. They sit inside `0000-093F`, the part the boot loader's second path copies into instruction RAM. 🟡 What they are for is not known.
+- **`3DB0-3FC7`:** the end of the ROM. 🔵 Reported to be MPEG-2 multichannel audio data.
+
 ### Cache tags
 
 After the tests, MPE 0's data tags held addresses in the System Bus region the probe had swept. Its instruction tags held addresses inside the BIOS in System Bus SDRAM (`8078C000-807A05C0`): MPE 0 runs BIOS code through its instruction cache.
@@ -128,7 +134,7 @@ It holds 76 bytes of code:
 - **Top four bits of `mpectl` clear:** MPE 0 writes its first instruction tag and jumps to the flash at `F0000000`.
 - **Otherwise:** it copies the first `940` bytes of the data ROM into instruction RAM and runs them.
 
-During the tests those bits read clear. 🟡 Which path a real boot takes, and what sets those bits, is not measured.
+During the tests those bits read clear. `configa` says MPE 0 comes out of reset running this ROM, and MPEs 1-3 come out halted (see [Setup the BIOS leaves](#setup-the-bios-leaves-)). 🟡 Which path a real boot takes, and what sets those bits, is not measured.
 
 MPE 2 reads zeros over the same range, so only MPE 0 has an instruction ROM. `20208000-2020FFFF` returns the same 32 KB on MPE 0 and MPE 2. It is not code and not in the flash, and it is not understood yet.
 
@@ -139,6 +145,17 @@ MPE 2 reads zeros over the same range, so only MPE 0 has an instruction ROM. `20
 - Main Bus DMA from MPE 2's `21200000` returned 32 KB of zeros, then never finished.
 
 ## Caches and memory
+
+### Cache setup the BIOS leaves 🟢
+
+Only MPEs 0 and 3 have caches; MPEs 1 and 2 read 0 from both control registers. Decoded with the field layout in VM Labs' architecture manual:
+
+| | `icachectl` | Instruction cache | `dcachectl` | Data cache |
+|---|---|---|---|---|
+| MPE 0 | `0x00000032` | direct-mapped, 8 KB, 64-byte blocks | `0x211` | 3 ways of 2 KB, 32-byte blocks (6 KB) |
+| MPE 3 | `0x50000022` | direct-mapped, 4 KB, 64-byte blocks | `0x201` | 3 ways of 1 KB, 32-byte blocks (3 KB) |
+
+The `5` at the top of MPE 3's `icachectl` is the diagnostic `cState` field.
 
 ### MPE 0's data cache lives in its data RAM 🟢
 
@@ -169,6 +186,14 @@ Ticks per linear transfer, started and waited for from MPE 1 or 2:
 | Main Bus write | 32 | 50 | 159 | |
 | Other Bus write | 64 | 95 | 199 | |
 
+### Reported on MPE 3 and the shared bus 🔵
+
+Measured independently on another N501; the probe disc has not repeated these yet.
+
+- On MPE 3, a data cache miss costs about 53 cycles and an instruction cache miss about 65.
+- Code whose instruction cache lines collide with the BIOS's `_DMABiLinear` collapses the frame rate.
+- With every MPE running DMA, the bus carries about 124 to 139 MB/s, depending on the shape of the blocks. Two MPEs already fill it.
+
 ## Between MPEs 🟢
 
 | | Ticks |
@@ -179,7 +204,7 @@ Ticks per linear transfer, started and waited for from MPE 1 or 2:
 
 ## Setup the BIOS leaves 🟢
 
-- `configa` reads `0x030300nn`, where `nn` is the MPE number.
+- `configa` reads `0x0303nn0r`: Aries 2 chip and MPE releases, `nn` the MPE number, and `r` what the MPE does coming out of reset. MPE 0 reads `0x03030001` (runs its instruction ROM); MPEs 1, 2 and 3 read `0x03030100`, `0x03030200` and `0x03030300` (halted).
 - `mpectl`: `0x8002` on MPE 0, `0x8882` on MPEs 1 and 2.
 - Video timing generator: `vid_hlen` 3432, `vid_vlen` 525, `vid_aline` 23, `vid_alen` 239, `vid_blen` 536 (NTSC).
 - `timer1` did not count during the tests.
@@ -202,3 +227,6 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
   - `msb`, `abs`, `neg` and `cmp`
   - the shifts and the logic operations
 - The flags one test leaves for the next differ. Before `t8_add`, `cc` was `0x01` on the player and `0x81` in Nuance.
+- Nuance has neither ROM, and nothing faults past their ends. Every data ROM and instruction ROM dump, on every MPE, came back with the same 4 KB.
+- `configa` reads `0x03030000` on MPE 0 in Nuance: halted out of reset, where the hardware has it running its instruction ROM.
+- `icachectl` and `dcachectl` read 0 on MPEs 0 and 3 in Nuance, where the hardware has the cache settings above.

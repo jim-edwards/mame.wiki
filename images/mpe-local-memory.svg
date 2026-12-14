@@ -4,7 +4,7 @@
 <rect x="0.5" y="0.5" width="999" height="599" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
 <text x="28" y="40" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="21" fill="#1f2328" font-weight="700" text-anchor="start">MPE local memory</text>
 <text x="28" y="63" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">Every MPE sees its own memory here, as if it were MPE 0. Code runs only from this space.</text>
-<rect x="160" y="96" width="330" height="54" rx="0" fill="#fff1f0" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="5 3"/>
+<rect x="160" y="96" width="330" height="54" rx="0" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
 <text x="174" y="118" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#1f2328" font-weight="700" text-anchor="start">dtrom</text>
 <text x="244" y="118" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">Data ROM</text>
 <text x="244" y="136" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">MPE 0 only: math and audio tables</text>
@@ -13,10 +13,10 @@
 <text x="174" y="172" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#1f2328" font-weight="700" text-anchor="start">dtram</text>
 <text x="244" y="172" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">Data RAM</text>
 <text x="150" y="163" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">20100000</text>
-<rect x="160" y="204" width="330" height="54" rx="0" fill="#fff1f0" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="5 3"/>
+<rect x="160" y="204" width="330" height="54" rx="0" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
 <text x="174" y="226" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#1f2328" font-weight="700" text-anchor="start">irom</text>
 <text x="244" y="226" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start">Instruction ROM</text>
-<text x="244" y="244" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">boot loader, size unknown</text>
+<text x="244" y="244" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">MPE 0 only: 128-byte boot loader</text>
 <text x="150" y="217" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">20200000</text>
 <rect x="160" y="258" width="330" height="54" rx="0" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
 <text x="174" y="280" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#1f2328" font-weight="700" text-anchor="start">iram</text>
@@ -41,7 +41,7 @@
 <text x="325.0" y="492.0" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle" font-style="italic">Reserved</text>
 <text x="150" y="479" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">20600000</text>
 <text x="150" y="514" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#1f2328" font-weight="400" text-anchor="end">207FFFFF</text>
-<text x="40" y="540" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Each window is 1 MB and only its start is populated. How the rest of a window decodes is unknown.</text>
+<text x="40" y="540" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Each window is 1 MB and only its start is populated. The instruction ROM repeats through 32 KB; loads past the data ROM and tag RAMs fault.</text>
 <text x="560" y="112" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="700" text-anchor="start">Fitted sizes on Aries 2 (bytes)</text>
 <rect x="560" y="130" width="12" height="12" rx="2" fill="#cf222e" stroke="#cf222e" stroke-width="1.5"/>
 <text x="578" y="140" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">dtrom</text>
@@ -79,7 +79,4 @@
 <text x="635.375" y="422" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#59636e" font-weight="400" text-anchor="start">512</text>
 <text x="560" y="450" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">tags: each of the data and instruction tag RAMs</text>
 <text x="560" y="468" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" fill="#59636e" font-weight="400" text-anchor="start">Aries 3 drops the data ROM and enlarges the RAMs.</text>
-<rect x="560" y="483" width="67.19999999999999" height="18" rx="9" fill="#ffebe9" stroke="#a40e26" stroke-width="1"/>
-<text x="593.6" y="496" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="10.5" fill="#a40e26" font-weight="700" text-anchor="middle">UNKNOWN</text>
-<text x="637.2" y="496" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" fill="#59636e" font-weight="400" text-anchor="start">neither ROM has been dumped</text>
 </svg>
