@@ -26,6 +26,7 @@ Runs so far:
 | 2026-12-14 | 1.9 (link) | All 761 results. The pixel map layout, bit by bit |
 | 2026-12-15 | 1.10 (link) | All 846 results. The data cache's tags read after every access: its replacement rule; the local RAM windows; wide maps, clusters, backward transfers and Z in pixel DMA |
 | 2026-12-15 | 1.11 (link) | All 854 results. One replacement pointer for the whole data cache; dirty bits; 8- and 4-bit pixel maps |
+| 2026-12-15 | 1.12 (link, mirror tests only) | A Main Bus load above 8 MB never finishes; MPE 0 stuck until power-off |
 
 ## The MPE pipeline
 
@@ -162,6 +163,7 @@ A DMA from `20208000-2020FFFF` finishes but writes nothing. Disc 1.3 seemed to f
 - A load from something that is not fitted sets `excepsrc` bit 7 (`0x80`). That covers the instruction ROM, the data ROM past 16 KB (or on MPEs 1 and 2), the tag RAMs past 1 KB, and the data and instruction RAMs past their size.
 - Other Bus DMA from the flash (`F0000000`) or SRAM 0 (`90000000`) never finishes, and raises no exception.
 - Main Bus DMA from MPE 2's `21200000` returned 32 KB of zeros, then never finished.
+- A load from MPE 0 8 MB above Main Bus SDRAM (`40xxxxxx + 800000`) never finishes, raises no exception, and leaves MPE 0 unable to run anything until the player is switched off (disc 1.12). The rest of the player keeps working.
 
 ## Branch unit and index registers 🟢
 
