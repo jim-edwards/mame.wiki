@@ -25,6 +25,7 @@ Runs so far:
 | 2026-12-14 | 1.8 (link) | All 753 results. Pixel DMA and how it lays out pixel maps in SDRAM; bilinear scalar and vector loads |
 | 2026-12-14 | 1.9 (link) | All 761 results. The pixel map layout, bit by bit |
 | 2026-12-15 | 1.10 (link) | All 846 results. The data cache's tags read after every access: its replacement rule; the local RAM windows; wide maps, clusters, backward transfers and Z in pixel DMA |
+| 2026-12-15 | 1.11 (link) | All 854 results. One replacement pointer for the whole data cache; dirty bits; 8- and 4-bit pixel maps |
 
 ## The MPE pipeline
 
@@ -114,7 +115,7 @@ Two stretches stand out:
 
 ### Cache tags
 
-The data tags are one word per line, way-major: way w, set s at `20400000 + w × 100 + s × 4` (3 ways × 64 sets = `300` bytes). A word holds the line's address, with bit 0 set when valid; a store sets bits 1 and 4 as well (🟡 which of the two means dirty is not separated). The 256 bytes from `20400300` read 0. After the tests of disc 1.2, MPE 0's data tags held addresses in the System Bus region the probe had swept. Its instruction tags held addresses inside the BIOS in System Bus SDRAM (`8078C000-807A05C0`): MPE 0 runs BIOS code through its instruction cache.
+The data tags are one word per line, way-major: way w, set s at `20400000 + w × 100 + s × 4` (3 ways × 64 sets = `300` bytes). A word holds the line's address, with bit 0 set when valid. A store sets bit 1 (dirty), and bit 4 as well when it writes the upper 16 bytes (words 4-7); no bit marks the lower half alone. The 256 bytes from `20400300` read 0. After the tests of disc 1.2, MPE 0's data tags held addresses in the System Bus region the probe had swept. Its instruction tags held addresses inside the BIOS in System Bus SDRAM (`8078C000-807A05C0`): MPE 0 runs BIOS code through its instruction cache. The instruction tags are 128 words, one per 64-byte line of the direct-mapped 8 KB cache, the line's address with bit 0 set when valid; the other 512 bytes read 0. 🟡 Bits 4 and 5 vary from line to line, and what they mean is not known.
 
 ### MPE 0's instruction ROM: the boot loader
 
@@ -197,7 +198,14 @@ Discs 1.8 to 1.10 wrote blocks with pixel DMA and found where every pixel landed
 |---|---|---|---|---|---|---|---|
 | Is | x0 | x1 ^ x2 ^ y1 ^ y2 | x1 | y0 | y1 | y2 | x3, x4, ... then y3, ... |
 
-- **Tiles:** each is 128 bytes: 4 × 8 pixels of 32 bits, or 8 × 8 of 16 bits. They run across the map, then down in rows of 8 lines: tile = (y >> 3) × tiles per row + tile x, at any width (24 and 360 checked). For a 16-pixel-wide 32-bit map that is h6 = x2, h7 = x3, h8 = y3.
+**8-bit (type 3) and 4-bit (type 1) pixels**, in bytes B from the map's base (disc 1.11). For 4-bit pixels x0 picks the nibble, even x in the high nibble:
+
+| Pixel size | B0 | B1 | B2 | B3 | B4 | B5 | B6 | above |
+|---|---|---|---|---|---|---|---|---|
+| 8-bit | x0 | x1 | x2 ^ x3 ^ y1 ^ y2 | x2 | y0 | y1 | y2 | x4, ... then y3, ... |
+| 4-bit | x1 | x2 | x3 ^ x4 ^ y1 ^ y2 | x3 | y0 | y1 | y2 | x5, ... then y3, ... |
+
+- **Tiles:** each is 128 bytes: 4 × 8 pixels of 32 bits, 8 × 8 of 16 bits, 16 × 8 of 8 bits or 32 × 8 of 4 bits. They run across the map, then down in rows of 8 lines: tile = (y >> 3) × tiles per row + tile x, at any width (24 and 360 checked). For a 16-pixel-wide 32-bit map that is h6 = x2, h7 = x3, h8 = y3.
 - **Tiles per row are counted mod 128.** A 32-bit map 720 pixels wide (180 tiles) put row 8 at 52 tiles; a 16-bit map 720 wide (90 tiles) is laid out in full. So a 32-bit map can be at most 508 pixels wide.
 - **Half order:** for 32-bit pixels, h0 = x0: an odd x stores the pixel with its 16-bit halves swapped.
 - **Cluster bit:** clusters of 2 × 2 tiles, 512 bytes, 8 pixels by 16 rows. For 32-bit pixels, h6 = x2 ^ y3 and h7 = y3 inside the cluster; then x3, ... (clusters across) and y4, ... (down). Checked on maps 16, 32 and 720 wide.
@@ -274,7 +282,7 @@ Discs 1.7 and 1.8 went round four lines of one set in six patterns, then timed t
 
 Disc 1.10 read the set's three tags and `dcachectl` after every access of four sequences (65 fills):
 
-- **`dcachectl` bits 12-13** hold the way last used, by a hit or a fill. There is one field for the whole cache, not one per set.
+- **`dcachectl` bits 12-13** hold the way last used, by a hit or a fill, in any set. It is the cache's only replacement state: disc 1.11 interleaved two sets, and every fill followed the one pointer (a pointer per set would have got 27 of 47 accesses wrong).
 - **A miss fills the next way**, (that way + 1) mod 3, whatever the line in it. Every fill did.
 
 All six timed patterns are steady states of this rule. ABACAD, ADCDBDAC and ADCDACAB can each settle into two cycles, depending on what the set held first, which is why the rule seemed not to fit when simulated from one starting state.

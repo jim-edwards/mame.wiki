@@ -152,7 +152,7 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 | 4 | KS1454 DSP's registers | Running the drive in MAME | Disassemble MIC2's DSP routines; the DSP's data sheet if one turns up | 📝 desk work |
 | 5 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | The instruction ROM repeats through `20207FFF`. Loads past the data ROM (16 KB), the tag RAMs (1 KB) and the data and instruction RAMs (8 KB on MPE 0, 4 KB on the others) fault with `excepsrc` bit 7; nothing else repeats (disc 1.10). See [faults and hangs](Hardware-Tests#faults-and-hangs-) | 🟢 answered |
 | 6 | Whether each SDRAM mirrors above its 8 MB | Code that strays past the end | Probe disc test writing marks at 8 MB steps on both buses | 📝 next disc |
-| 7 | Other Bus IO (`FFF00000`) | Unknown registers the BIOS may touch | Probe disc reads, BIOS disassembly | 📝 next disc |
+| 7 | Other Bus IO (`FFF00000`) | Unknown registers the BIOS may touch | Searched the whole flash (boot, BIOS, HAL, presentation engine and overlays, player program) for 32-bit immediates there: only masks and negative constants, none used as an address. Nothing the player runs touches it, so nothing for an emulator to provide; not read, as a read may hang the player | 🟢 not used |
 | 8 | What the disc data interface's extra lines do (`TOS`, `SEL_CDI`, `DTER`, `CA_REQ`, `CAS_DATA`, through Sally) | Feeding sectors to the NUON | HAL disassembly | 📝 desk work |
 | 9 | uPD78F0233 internal flash | Front panel and remote | Needs a dump from a real chip | 🔴 hardware |
 | – | Where the EEPROM sits | | NUON GPIO 2 and 3 (I2C), address `A0`, with the video encoder | 🟢 schematic |
