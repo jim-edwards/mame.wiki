@@ -20,6 +20,7 @@ Runs so far:
 | 2026-12-09 | 1.3 | All 550 results; MPE 0's instruction ROM (the boot loader); what a failed access raises |
 | 2026-12-14 | 1.4 (link) | All 668 results in four minutes, no disc. Within 2% of 1.3 on 462 of 486 timings. More latencies, flags, the data cache's store policy, DMA with two MPEs, every MPE's control registers |
 | 2026-12-14 | 1.5 (link) | All 706 results. More ALU, vector and pixel operations against Nuance; the instruction cache; the data cache's ways |
+| 2026-12-14 | 1.6 (link) | All 726 results. Bilinear addressing, the remaining pixel types, the data cache's replacement |
 
 ## The MPE pipeline
 
@@ -153,6 +154,17 @@ A DMA from `20208000-2020FFFF` finishes but writes nothing. Disc 1.3 seemed to f
 - Other Bus DMA from the flash (`F0000000`) or SRAM 0 (`90000000`) never finishes, and raises no exception.
 - Main Bus DMA from MPE 2's `21200000` returned 32 KB of zeros, then never finished.
 
+## Bilinear addressing 🟢
+
+Disc 1.6 ran `ld_p (xy)` and `ld_p (uv)` over a table where every word and halfword holds its own index. They agree with Nuance in every case:
+
+- **Address:** base + (`ry` × width + `rx`) × pixel size, using the integer parts. Fractions are dropped. Width 0 leaves `ry` out.
+- **`xy_mipmap` n:** the binary point moves n bits left (`rx` = 2.0 with mipmap 1 reads pixel 1).
+- **`x_tile`, `y_tile` n:** the top n bits of the register are cleared first. With 12, only 4 integer bits are left: `rx` = 21 reads pixel 5.
+- **`x_rev`:** the integer bits are reversed from the top of `rx`: `rx` = `$80000000` reads pixel 1, `$10000000` pixel 8.
+- **Pixel size:** 2 bytes for type 2, 4 for type 4, 8 for type 6.
+- **UV:** the UV generator behaves the same as XY.
+
 ## Caches and memory
 
 ### Cache setup the BIOS leaves 🟢
@@ -202,7 +214,18 @@ Loads going round n lines that are 2 KB apart, which all fall in one set:
 | 4 | 53.0 |
 | 5 to 8 | about 50 |
 
-Three lines stay in the cache. From four on, every load misses, which is what LRU or first-in-first-out replacement does. Random replacement would hit some of the time. 🟡 Whether it is LRU or FIFO is not tested yet.
+Three lines stay in the cache. From four on, every load misses, so replacement is not random.
+
+Disc 1.6 went round the four lines in other patterns, with a miss costing about 49 ticks more than a hit:
+
+| Pattern | Misses per pass | LRU | FIFO | Random | Victim after the last way used |
+|---|---|---|---|---|---|
+| ABCD | 4.0 | 4 | 4 | 2.0 | 4 |
+| ABCABD | 2.2 | 2 | 4 | 2.7 | 2 |
+| ABCAD | 2.2 | 3 | 4 | 2.3 | 2 |
+| ABACAD | 2.3 | 3 | 4 | 2.4 | 2 |
+
+Neither LRU nor FIFO fits. 🟡 The simple rule that fits all four: the line replaced is in the way after the one used last, by a hit or a fill. The manual's `dcachectl` has a `cCurrentWay` field that would hold it.
 
 ### MPE 0's data cache lives in its data RAM 🟢
 
@@ -294,7 +317,7 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
 - Disc 1.5 added these, all matching Nuance in every result and flag:
   - scalar: `sat`, `bits`, `ftst`, `not`, `btst`, shifts and rotates by an immediate, three-operand `add` and `sub`, and `mul` with shifts of 8, 24 and 30
   - vector: `add_sv`, `sub_sv`, `add_p`, `sub_p`, `mul_sv` and `mul_p` by a vector or a scalar, and `dotp`
-- **Pixel type 6 differs** (disc 1.5). Types 2, 4 and 5 matched; in all of them `ld_p` leaves the fourth element unchanged, as the manual says.
+- **Pixel type 6 differs** (discs 1.5 and 1.6). Types 1 to 5 matched, with and without chroma normalisation, and so did type 4's control byte through `ld_pz` and `st_pz`. In types 2 and 4, `ld_p` leaves the fourth element unchanged, as the manual says.
   - The pixel's low byte, unused in the manual, loads into the low byte of the third element: `479106c5` gives `018000c5` for that element. `st_p` and `st_pz` write that byte back. Nuance dropped it on the load (`01800000`) and stored `00`.
   - `st_pz` stores the Z word, the fourth element, after the pixel. In Nuance that store was commented out.
   - Nuance's local branch `pixel-load` fixes both; the probe's type 6 results then match the player.
