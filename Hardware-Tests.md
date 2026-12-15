@@ -369,22 +369,23 @@ The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump 
 
 nuon-probe's `mame-bench` command runs the link build's tests on the MPEs of MAME's `n501` machine, the way the probe runs them on the player, and compares every value with run 12. A timed test is compared by the cycles per packet it works out from its counter stamps, within 2%, not by the raw stamps, which depend on when it ran. What one test leaves for the next (`cc_at_start`, a vector element `ld_p` does not write) is set aside.
 
-Latest full run, 15 December 2026, against `nuon-dev` with every instruction, the Communication Bus with the video counters on it, Main Bus, Other Bus and pixel DMA, MPE 0's data and instruction caches, and interrupts: 838 tests compared, in 2.1 seconds. Dumps are checked by CRC; cache tests start from the tags and way pointer the player recorded when it began them.
+Latest full run, 15 December 2026, against `nuon-dev` with every instruction, the Communication Bus with the video counters on it, Main Bus, Other Bus and pixel DMA, MPE 0's data and instruction caches, interrupts, and the Communication Bus's timing, with the MPEs run in step and the tests that need a partner MPE included: 850 tests compared, in 4.5 seconds. Dumps are checked by CRC; cache tests start from the tags and way pointer the player recorded when it began them.
 
 | | Tests |
 |---|---|
-| Every value matches the player | 780 |
-| Values differ | 54 |
-| No timing figures | 4 |
+| Every value matches the player | 791 |
+| Values differ | 58 |
+| No timing figures | 1 |
 
 | Group | Match | Left over, and why |
 |---|---|---|
 | T0 identity | 1 of 5 | `mpectl` bits the BIOS sets, `intsrc`, the video unit's configuration registers |
-| T1 time base | – | the Communication Bus round trip and the timers |
+| T1 time base | 3 of 3 | |
 | T2 instructions | 216 of 216 | |
 | T3 hazards | 306 of 306 | |
 | T4 memory | 118 of 139 | SDRAM timing past a fixed miss cost (long strides, `replace_*`), and `trace_*`, which record raw counter stamps |
-| T5 DMA | 0 of 21 | DMA timing (MAME completes a command at once) |
+| T5 DMA | 0 of 25 | DMA timing (MAME completes a command at once) |
+| T6 Communication Bus | 8 of 8 | |
 | T7 interrupts | 3 of 3 | |
 | T8 results and flags | 81 of 81 | |
 | T9 dumps | 55 of 64 | control register dumps, which hold live pipeline state and BIOS values; the second half of `irom_dma`, which is what MPE 0's data cache left in the buffer |
@@ -403,6 +404,7 @@ Things the bench showed about the hardware:
 - Relative branches count from the start of the instruction holding the branch, as VM Labs' assembler encodes them; the manual says from the packet after it.
 - Without chrominance normalisation, `st_p` and `st_pz` saturate chroma to 0..255, as they do luma; the manual says -128..127.
 - A 32-bit Z in a type 6 pixel map has its halves swapped for odd x, as its pixel does.
+- On the Communication Bus a packet takes 5 ticks to cross, a refused one fails after 3, and a read from the video unit or the timers is answered 18 ticks after it was sent (fitted to the round trips and the time base test).
 
 ## Where Nuance differs
 
