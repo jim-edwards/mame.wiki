@@ -21,6 +21,7 @@ Runs so far:
 | 2026-12-14 | 1.4 (link) | All 668 results in four minutes, no disc. Within 2% of 1.3 on 462 of 486 timings. More latencies, flags, the data cache's store policy, DMA with two MPEs, every MPE's control registers |
 | 2026-12-14 | 1.5 (link) | All 706 results. More ALU, vector and pixel operations against Nuance; the instruction cache; the data cache's ways |
 | 2026-12-14 | 1.6 (link) | All 726 results. Bilinear addressing, the remaining pixel types, the data cache's replacement |
+| 2026-12-14 | 1.7 (link) | All 736 results. Branch conditions, loop counters, `modulo`, `range` and `addr`; the data cache traced load by load |
 
 ## The MPE pipeline
 
@@ -154,6 +155,14 @@ A DMA from `20208000-2020FFFF` finishes but writes nothing. Disc 1.3 seemed to f
 - Other Bus DMA from the flash (`F0000000`) or SRAM 0 (`90000000`) never finishes, and raises no exception.
 - Main Bus DMA from MPE 2's `21200000` returned 32 KB of zeros, then never finished.
 
+## Branch unit and index registers 🟢
+
+Disc 1.7, all matching Nuance:
+
+- `rc0` and `rc1` are 16 bits wide. `dec` counts down to 0 and stays there, with the counter's zero flag (`cc` `$20` for `rc0`, `$40` for `rc1`) set at 0.
+- `modulo` adds or subtracts the range once: with a range of 10, -12 gives -2 and 25 gives 15. Below 0 sets `modmi` (`$100`); at or over the range sets `modge` (`$80`). `range` sets the same flags and leaves the register alone.
+- `addr` adds its operand unshifted: `addr #1,rx` turns `$20000` into `$20001`.
+
 ## Bilinear addressing 🟢
 
 Disc 1.6 ran `ld_p (xy)` and `ld_p (uv)` over a table where every word and halfword holds its own index. They agree with Nuance in every case:
@@ -216,16 +225,18 @@ Loads going round n lines that are 2 KB apart, which all fall in one set:
 
 Three lines stay in the cache. From four on, every load misses, so replacement is not random.
 
-Disc 1.6 went round the four lines in other patterns, with a miss costing about 49 ticks more than a hit:
+Disc 1.7 went round four lines of one set in six patterns, then timed two passes load by load. A miss costs about 46 ticks more, and shows at the next memory access. Misses (M) and hits (.) in the second pass:
 
-| Pattern | Misses per pass | LRU | FIFO | Random | Victim after the last way used |
-|---|---|---|---|---|---|
-| ABCD | 4.0 | 4 | 4 | 2.0 | 4 |
-| ABCABD | 2.2 | 2 | 4 | 2.7 | 2 |
-| ABCAD | 2.2 | 3 | 4 | 2.3 | 2 |
-| ABACAD | 2.3 | 3 | 4 | 2.4 | 2 |
+| Pattern | Second pass |
+|---|---|
+| ABCAD | `A. BM C. A. (D)` |
+| ABACAD | `A. BM A. C. A. (D)` |
+| ABCABD | `A. B. CM A. B. (D)` |
+| ADCDBDAC | `A. D. C. D. BM D. AM (C)` |
+| ADCDACAB | `A. D. CM D. AM CM A. (B)` |
+| ABCD | `AM BM CM (D)` |
 
-Neither LRU nor FIFO fits. 🟡 The simple rule that fits all four: the line replaced is in the way after the one used last, by a hit or a fill. The manual's `dcachectl` has a `cCurrentWay` field that would hold it.
+🟡 No simple rule fits all six. LRU predicts 85% of the accesses, including all of ABCABD and ABCD, but in ABCAD the fill for B replaces D although C is older. FIFO and random replacement fit worse.
 
 ### MPE 0's data cache lives in its data RAM 🟢
 
@@ -322,5 +333,6 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
   - `st_pz` stores the Z word, the fourth element, after the pixel. In Nuance that store was commented out.
   - Nuance's local branch `pixel-load` fixes both; the probe's type 6 results then match the player.
 - Nuance has neither ROM, and nothing faults past their ends. Every data ROM and instruction ROM dump, on every MPE, came back with the same 4 KB.
+- **`cc` bits 9 and 10** (`cf0`, `cf1`) cannot be set with `st_s` on the player: `$7FF` reads back `$1FF`, so `cf0lo` and `cf1lo` branch and `cf0hi` and `cf1hi` do not. Nuance keeps the bits. Every other branch condition matched Nuance for 32 `cc` values (disc 1.7).
 - `configa` reads `0x03030000` on MPE 0 in Nuance: halted out of reset, where the hardware has it running its instruction ROM.
 - `icachectl` and `dcachectl` read 0 on MPEs 0 and 3 in Nuance, where the hardware has the cache settings above.
