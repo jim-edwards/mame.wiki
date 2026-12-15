@@ -225,7 +225,7 @@ Loads going round n lines that are 2 KB apart, which all fall in one set:
 
 Three lines stay in the cache. From four on, every load misses, so replacement is not random.
 
-Disc 1.7 went round four lines of one set in six patterns, then timed two passes load by load. A miss costs about 46 ticks more, and shows at the next memory access. Misses (M) and hits (.) in the second pass:
+Disc 1.7 went round four lines of one set in six patterns, then timed two passes load by load. A miss costs about 46 ticks more, and shows at the next memory access. Misses (M) and hits (.) in the second pass; the last load, in brackets, is not seen:
 
 | Pattern | Second pass |
 |---|---|
