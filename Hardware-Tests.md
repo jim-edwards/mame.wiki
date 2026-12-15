@@ -27,6 +27,7 @@ Runs so far:
 | 2026-12-15 | 1.10 (link) | All 846 results. The data cache's tags read after every access: its replacement rule; the local RAM windows; wide maps, clusters, backward transfers and Z in pixel DMA |
 | 2026-12-15 | 1.11 (link) | All 854 results. One replacement pointer for the whole data cache; dirty bits; 8- and 4-bit pixel maps |
 | 2026-12-15 | 1.12 (link, mirror tests only) | A Main Bus load above 8 MB never finishes; MPE 0 stuck until power-off |
+| 2026-12-15 | 1.13 (link, DMA tests only) | DMA time to the tick: a fixed cost plus about a tick a long, with jumps that depend on more than the length |
 
 ## The MPE pipeline
 
@@ -317,6 +318,17 @@ Ticks per linear transfer, started and waited for from MPE 1 or 2. The length fi
 | Other Bus read | 69 | 87 to 98 | 197 to 199 | 581 |
 | Main Bus write | 32 | 50 | 159 | |
 | Other Bus write | 64 | 95 | 199 | |
+
+Disc 1.13 timed single transfers to the tick, by sampling `mdmactl` or `odmactl` every tick (eight transfers each, MPE 1):
+
+| Longs | 1 | 4 | 16 | 32 | 64 | 127/128 | 255 |
+|---|---|---|---|---|---|---|---|
+| Main Bus read | 26.5 | 37.5 | 41.6 | 60.8 | 135.6 | 253.9 | |
+| Main Bus write | 16.4 | 18.4 | 30.8 | 43.4 | 82.6 | 204.3 | |
+| Other Bus read | 59.4 | 46.6 | 83.0 | 100.3 | 165.3 | 262.6 | 484.8 |
+| Other Bus write | 51.0 | 47.5 | 60.4 | 106.1 | 157.4 | 257.0 | 477.1 |
+
+Short transfers cost a fixed amount and about a tick a long more, but the time jumps between some lengths (Main Bus reads from 79 to 136 ticks between 48 and 64 longs) and some longer transfers finish before shorter ones. Something besides the length counts: where the transfer falls in SDRAM's pages, or the video unit's own fetches. 🟡
 
 ### DMA with two MPEs 🟢
 
