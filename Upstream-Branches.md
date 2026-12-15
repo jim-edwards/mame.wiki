@@ -43,9 +43,18 @@ gitGraph
 |---|---|---|
 | [`tlcs900/tmp91c219`](https://github.com/jim-edwards/mame/tree/tlcs900/tmp91c219) | `cpu/tlcs900`: the TMP91C219 device alone, from `master`. | Before `nuon/04`, which then only needs its driver commit. |
 
-Commits marked `fixup!` are squashed into the commit they name (`git rebase -i --autosquash`) before a branch goes upstream.
+Commits marked `fixup!` are squashed into the commit they name (`git rebase -i --autosquash`) before a branch goes upstream. `nuon-dev` holds three for `nuon/01` beyond the stack: MPE 0's data ROM and instruction ROM (the boot loader) as dumped from the player, with the mirrors seen there, and MPE 0 starting in its instruction ROM as `configa` says.
 
-Planned next, each its own branch: the MPE instruction decoder and execution, the Communication Bus, DMA, the video output unit, then the boot path.
+### Next: MPE instruction execution
+
+The next change makes the MPEs run code. It is written on `nuon-dev` and will go up as `nuon/06-mpe-core`, in two phases:
+
+1. **What each instruction does.** Decoding every packet, the register writes that land a packet late (loads and `mul`), the port conflict that halts an MPE, then the ALU, loads and stores (with the faults past the end of local memory), branches and loop counters with their two delay slots, and the multiply unit. Run control comes first: starting and halting an MPE through `mpectl`.
+2. **How long it takes.** Cycle timing, the caches, DMA and interrupts.
+
+Each step is checked against the player. [nuon-probe](https://github.com/jim-edwards/nuon-probe) gets a bench that takes each test out of the probe program, runs it on an MPE in MAME through the Lua console, and compares every value with what the N501 returned (see [Hardware Tests](Hardware-Tests)). A step is done when its tests match.
+
+After that, each its own branch: the Communication Bus, DMA, the video output unit, then the boot path.
 
 ## Building just the N501
 

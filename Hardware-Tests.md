@@ -2,7 +2,7 @@ What a real NUON does, measured on a Samsung DVD-N501 with the [nuon-probe](http
 
 From version 1.4 the probe also runs without a disc: [nuon-llvm](https://github.com/jim-edwards/nuon-llvm)'s debugger loads it over the controller-port link adapter onto a player at its debug monitor, and reads the results back from memory.
 
-The disc runs about 500 small tests on MPEs 0-2, plus a few reads on MPE 3, where its own program runs. It reports the results over the player's video output (data pages) and S/PDIF. Timings are in 54 MHz ticks, counted with the video timing generator's line and pixel counters over the Communication Bus.
+The disc runs about 550 small tests on MPEs 0-2, plus a few reads on MPE 3, where its own program runs; the link build has grown to about 850. It reports the results over the player's video output (data pages) and S/PDIF. Timings are in 54 MHz ticks, counted with the video timing generator's line and pixel counters over the Communication Bus.
 
 | | Meaning |
 |---|---|
@@ -387,7 +387,7 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
 - **`cc` bits 9 and 10** (`cf0`, `cf1`) cannot be set with `st_s` on the player: `$7FF` reads back `$1FF`, so `cf0lo` and `cf1lo` branch and `cf0hi` and `cf1hi` do not. Nuance keeps the bits. Every other branch condition matched Nuance for 32 `cc` values (disc 1.7).
 - **Pixel maps in SDRAM:** Nuance stores them row by row, and keeps no Z for type 5 where the player does. That is consistent as long as everything goes through pixel DMA, but linear DMA or loads of a pixel map see different bytes than on the player (disc 1.8).
 - **Nuance's libretro core crashes** on a backward pixel DMA: its copy loops use unsigned indexes, and the steps are negative (disc 1.8). Nuance's [PR #164](https://github.com/andkrau/NuanceResurrection/pull/164) fixes the crash.
-- **Backward pixel DMA** fills the block from its far end in Nuance (x + length − 1 down to x); the player counts down from x (disc 1.10).
+- **Backward pixel DMA** fills the block from its far end in Nuance (x + length − 1 down to x); the player counts down from x (disc 1.10). Nuance's [PR #165](https://github.com/andkrau/NuanceResurrection/pull/165) makes it count down from x; all six backward tests then match the player.
 - **Type 6 pixel DMA** wrote nothing in Nuance builds before mid-December 2026; current Nuance implements it (disc 1.10).
 - Nuance has no cache tag RAM, way field or holes in the local windows: those reads return `CDCDCDCD` or 0 where the player has tags or faults (disc 1.10).
 - **Bilinear `ld_sv` and `ld_v`:** the player steps 8 bytes per element for `ld_sv (xy)` and 16 for `ld_v (xy)`. Nuance builds from before 8 December 2026 got these wrong; current Nuance matches (disc 1.8).
