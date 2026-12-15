@@ -367,35 +367,36 @@ The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump 
 
 ## The MAME bench
 
-nuon-probe's `mame-bench` command runs the link build's tests on the MPEs of MAME's `n501` machine, the way the probe runs them on the player, and compares every value with run 12. Timing values (the counter stamps around a timed body) are set aside until the core counts cycles, and so is what one test leaves for the next (`cc_at_start`).
+nuon-probe's `mame-bench` command runs the link build's tests on the MPEs of MAME's `n501` machine, the way the probe runs them on the player, and compares every value with run 12. A timed test is compared by the cycles per packet it works out from its counter stamps, within 2%, not by the raw stamps, which depend on when it ran. What one test leaves for the next (`cc_at_start`, a vector element `ld_p` does not write) is set aside.
 
-First full run, 15 December 2026, against `nuon-dev` with the MPE core's first phase (what each instruction does, no timing): 838 tests compared, in 4.5 seconds.
+Latest full run, 15 December 2026, against `nuon-dev` with every instruction, pixel and bilinear operation, and the Communication Bus with the video counters on it: 838 tests compared, in 2.6 seconds.
 
 | | Tests |
 |---|---|
-| Every value matches the player | 396 |
-| Only timing values, for later | 319 |
-| Values differ | 74 |
-| Timed out in MAME | 49 |
-
-All the ALU, MUL, ECU and RCU tests match, flags included, and so do the load, store and port conflict hazards and the 58 loads past the end of local memory, which fault with the same `excepsrc` and `pcexec`. What is left needs the second phase: the caches, DMA, interrupts, the video timing generator, and the pixel and bilinear operations.
+| Every value matches the player | 694 |
+| Values differ | 136 |
+| Timed out in MAME | 4 |
+| No timing figures | 4 |
 
 | Group | Match | Left over, and why |
 |---|---|---|
-| T0 identity | 1 of 5 | `mpectl` bits the BIOS sets, `intsrc`, the video timing generator |
-| T1 time base | – | timing only |
-| T2 instructions | – | timing only, apart from 6 pixel load and store tests |
-| T3 hazards | 273 of 285 | pixel loads and stores |
-| T4 memory | 60 of 75 | the data and instruction caches; one load from MPE 0's instruction RAM that reads what the player left there |
-| T5 DMA | – | timing only |
+| T0 identity | 1 of 5 | `mpectl` bits the BIOS sets, `intsrc`, the video unit's configuration registers |
+| T1 time base | – | the Communication Bus round trip and the timers |
+| T2 instructions | 216 of 216 | |
+| T3 hazards | 306 of 306 | |
+| T4 memory | 82 of 139 | the data and instruction caches |
+| T5 DMA | 0 of 21 | Main Bus and Other Bus DMA |
 | T7 interrupts | 0 of 3 | interrupts |
-| T8 results and flags | 54 of 81 | pixel types and bilinear addressing |
-| T9 dumps | 8 of 64 | DMA |
+| T8 results and flags | 81 of 81 | |
+| T9 dumps | 8 of 64 | DMA, including pixel DMA |
 
-Two things the bench showed about the hardware:
+Every result and flag, and every instruction timing the probe measures, matches: one tick per packet, two more for a taken branch in the `nop` form, load and multiply results a tick late, and the port conflict that halts the MPE. The 58 loads past the end of local memory fault with the same `excepsrc` and `pcexec`.
+
+Things the bench showed about the hardware:
 
 - A load that faults raises its exception when its result would land, a tick after the load: the player's `pcexec` is the packet after the one following the load.
 - Relative branches count from the start of the instruction holding the branch, as VM Labs' assembler encodes them; the manual says from the packet after it.
+- Without chrominance normalisation, `st_p` and `st_pz` saturate chroma to 0..255, as they do luma; the manual says -128..127.
 
 ## Where Nuance differs
 
