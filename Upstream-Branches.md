@@ -47,7 +47,7 @@ Commits marked `fixup!` are squashed into the commit they name (`git rebase -i -
 
 ### Next: MPE instruction execution
 
-The next change makes the MPEs run code. It is written on `nuon-dev` and will go up as `nuon/06-mpe-core`, in two phases. The first is on `nuon-dev` (five commits after the `fixup!`s, from `cpu/nuon: Fetch and decode instructions`); every test it covers matches the player.
+The next change makes the MPEs run code. It is written on `nuon-dev` and will go up as `nuon/06-mpe-core`, in two phases. The first is on `nuon-dev` (from `cpu/nuon: Fetch and decode instructions`, through pixel and bilinear operations), and the second has started there with the Communication Bus; every instruction test matches the player, timing included.
 
 1. **What each instruction does.** Decoding every packet, the register writes that land a packet late (loads and `mul`), the port conflict that halts an MPE, then the ALU, loads and stores (with the faults past the end of local memory), branches and loop counters with their two delay slots, and the multiply unit. Run control comes first: starting and halting an MPE through `mpectl`.
 2. **How long it takes.** Cycle timing, the caches, DMA and interrupts.
