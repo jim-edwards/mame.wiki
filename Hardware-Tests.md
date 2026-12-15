@@ -22,6 +22,7 @@ Runs so far:
 | 2026-12-14 | 1.5 (link) | All 706 results. More ALU, vector and pixel operations against Nuance; the instruction cache; the data cache's ways |
 | 2026-12-14 | 1.6 (link) | All 726 results. Bilinear addressing, the remaining pixel types, the data cache's replacement |
 | 2026-12-14 | 1.7 (link) | All 736 results. Branch conditions, loop counters, `modulo`, `range` and `addr`; the data cache traced load by load |
+| 2026-12-14 | 1.8 (link) | All 753 results. Pixel DMA and how it lays out pixel maps in SDRAM; bilinear scalar and vector loads |
 
 ## The MPE pipeline
 
@@ -174,6 +175,27 @@ Disc 1.6 ran `ld_p (xy)` and `ld_p (uv)` over a table where every word and halfw
 - **Pixel size:** 2 bytes for type 2, 4 for type 4, 8 for type 6.
 - **UV:** the UV generator behaves the same as XY.
 
+## Pixel DMA lays pixel maps out in tiles 🟢
+
+Disc 1.8 wrote blocks of pixels to SDRAM with pixel DMA and read the bytes back with linear DMA, and the other way round. A map is not stored row by row. For 32-bit pixels (type 4), map width 16:
+
+| | x = 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| y = 0 | word 0 | 4, halves swapped | 1 | 5, swapped |
+| y = 1 | 3 | 7, swapped | 2 | 6, swapped |
+| y = 2 | 9 | 13, swapped | 8 | 12, swapped |
+| y = 3 | 10 | 14, swapped | 11 | 15, swapped |
+
+- **Tiles:** a 4 × 4 tile takes 64 bytes. Pixels 4-7 of the same rows go 32 words on; rows 4-7 land in words 16-31.
+- **Odd x:** the pixel goes 4 words on, with its 16-bit halves swapped.
+- **Inside a tile:** the word is 8 × y1 + 2 × y0 + (x1 XOR y0 XOR y1), in bits of x and y.
+- **Reads:** a pixel DMA read uses the same mapping.
+- **16-bit pixels (type 2)** are tiled too. In halfwords, row 0's pixels 0-7 go to 0 1 6 7 2 3 4 5, pixels 8-15 64 halfwords on, and row 1 8 halfwords on.
+- **Type 5:** the Z values and the pixels are stored apart (Z in words 0-7, pixels in 32-39 for an 8 × 2 block).
+- **Z compare:** with ZZZ = 1, a pixel and its Z are written only where the target Z is not below the new one, as the manual says.
+
+🟡 The full address function, for larger blocks and other widths, is the next disc's job.
+
 ## Caches and memory
 
 ### Cache setup the BIOS leaves 🟢
@@ -225,18 +247,18 @@ Loads going round n lines that are 2 KB apart, which all fall in one set:
 
 Three lines stay in the cache. From four on, every load misses, so replacement is not random.
 
-Disc 1.7 went round four lines of one set in six patterns, then timed two passes load by load. A miss costs about 46 ticks more, and shows at the next memory access. Misses (M) and hits (.) in the second pass; the last load, in brackets, is not seen:
+Discs 1.7 and 1.8 went round four lines of one set in six patterns, then timed two passes load by load. A miss costs about 46 ticks more. Both discs saw the same misses (M) and hits (.):
 
 | Pattern | Second pass |
 |---|---|
-| ABCAD | `A. BM C. A. (D)` |
-| ABACAD | `A. BM A. C. A. (D)` |
-| ABCABD | `A. B. CM A. B. (D)` |
-| ADCDBDAC | `A. D. C. D. BM D. AM (C)` |
-| ADCDACAB | `A. D. CM D. AM CM A. (B)` |
-| ABCD | `AM BM CM (D)` |
+| ABCAD | `A. BM C. A. DM` |
+| ABACAD | `A. BM A. C. A. DM` |
+| ABCABD | `A. B. CM A. B. DM` |
+| ADCDBDAC | `A. D. C. D. BM D. AM C.` |
+| ADCDACAB | `A. D. CM D. AM CM A. BM` |
+| ABCD | `AM BM CM DM` |
 
-🟡 No simple rule fits all six. LRU predicts 85% of the accesses, including all of ABCABD and ABCD, but in ABCAD the fill for B replaces D although C is older. FIFO and random replacement fit worse.
+🟡 No simple rule fits all six. LRU predicts 85% of the accesses, including all of ABCABD and ABCD, but in ABCAD the fill for B replaces D although C is older. The closest, at 88%, is not-recently-used: replace the least recently used of the lines not hit since they were filled. FIFO and random replacement fit worse.
 
 ### MPE 0's data cache lives in its data RAM 🟢
 
@@ -334,5 +356,8 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
   - Nuance's local branch `pixel-load` fixes both; the probe's type 6 results then match the player.
 - Nuance has neither ROM, and nothing faults past their ends. Every data ROM and instruction ROM dump, on every MPE, came back with the same 4 KB.
 - **`cc` bits 9 and 10** (`cf0`, `cf1`) cannot be set with `st_s` on the player: `$7FF` reads back `$1FF`, so `cf0lo` and `cf1lo` branch and `cf0hi` and `cf1hi` do not. Nuance keeps the bits. Every other branch condition matched Nuance for 32 `cc` values (disc 1.7).
+- **Pixel maps in SDRAM:** Nuance stores them row by row, and keeps no Z for type 5 where the player does. That is consistent as long as everything goes through pixel DMA, but linear DMA or loads of a pixel map see different bytes than on the player (disc 1.8).
+- **Nuance's libretro core crashes** on a vertical or backward pixel DMA (disc 1.8).
+- **Bilinear `ld_sv` and `ld_v`:** the player steps 8 bytes per element for `ld_sv (xy)` and 16 for `ld_v (xy)`. Nuance steps 16 for `ld_sv`, and does not scale `ld_v`'s index at all (disc 1.8).
 - `configa` reads `0x03030000` on MPE 0 in Nuance: halted out of reset, where the hardware has it running its instruction ROM.
 - `icachectl` and `dcachectl` read 0 on MPEs 0 and 3 in Nuance, where the hardware has the cache settings above.
