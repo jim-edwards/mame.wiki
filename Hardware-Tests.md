@@ -19,6 +19,7 @@ Runs so far:
 | 2026-12-09 | 1.2 | All 547 results; the conflict mapped; ALU flags from known `cc`; MPE 0's data ROM, cache tags and control registers |
 | 2026-12-09 | 1.3 | All 550 results; MPE 0's instruction ROM (the boot loader); what a failed access raises |
 | 2026-12-14 | 1.4 (link) | All 668 results in four minutes, no disc. Within 2% of 1.3 on 462 of 486 timings. More latencies, flags, the data cache's store policy, DMA with two MPEs, every MPE's control registers |
+| 2026-12-14 | 1.5 (link) | All 706 results. More ALU, vector and pixel operations against Nuance; the instruction cache; the data cache's ways |
 
 ## The MPE pipeline
 
@@ -182,6 +183,27 @@ One pass of loads over 64 lines just stored to takes 1.47 ticks a packet, the sa
 
 Software has to write back or invalidate lines around any DMA to cached memory, as the BIOS's `_DCacheSyncRegion` and `_DCacheInvalidateRegion` do.
 
+### MPE 0's instruction cache lives in its instruction RAM 🟢
+
+MPE 0's instruction cache is 8 KB and direct-mapped (`icachectl` `0x032`), the size of its instruction RAM. Disc 1.5 copied 1 KB of `nop`s into SDRAM at an address ending in `1800` and called it.
+
+- The word at `20301800` changed to `81008100`, two `nop`s. A line from address A is kept at `20300000 + (A & 1FFF)`, as the data cache keeps its lines in data RAM. Code running from instruction RAM on MPE 0 is overwritten by cache fills that map onto it.
+- Cold, the call took 1008 ticks more than warm for 16 lines of 64 bytes: **about 63 ticks per instruction cache miss** from Main Bus SDRAM. Warm, the code ran at one tick per packet.
+
+### MPE 0's data cache is three-way, without random replacement 🟢
+
+Loads going round n lines that are 2 KB apart, which all fall in one set:
+
+| Lines | Ticks per load |
+|---|---|
+| 1 | 2.3 |
+| 2 | 3.6 |
+| 3 | 3.1 |
+| 4 | 53.0 |
+| 5 to 8 | about 50 |
+
+Three lines stay in the cache. From four on, every load misses, which is what LRU or first-in-first-out replacement does. Random replacement would hit some of the time. 🟡 Whether it is LRU or FIFO is not tested yet.
+
 ### MPE 0's data cache lives in its data RAM 🟢
 
 The BIOS leaves MPE 0's `dcachectl` at `0x211`: three ways of 2 KB with 32-byte blocks, 6 KB in all. The cache's lines are stored in MPE 0's local data RAM from `20100000`. Disc 1.0 stored a timestamp there before a loop of Main Bus loads, and the loop's cache fills overwrote it. 🟡 The exact placement of each way is not measured yet.
@@ -269,6 +291,12 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
   - `msb`, `abs`, `neg` and `cmp`
   - the shifts and the logic operations
 - The flags one test leaves for the next differ. Before `t8_add`, `cc` was `0x01` on the player and `0x81` in Nuance.
+- Disc 1.5 added these, all matching Nuance in every result and flag:
+  - scalar: `sat`, `bits`, `ftst`, `not`, `btst`, shifts and rotates by an immediate, three-operand `add` and `sub`, and `mul` with shifts of 8, 24 and 30
+  - vector: `add_sv`, `sub_sv`, `add_p`, `sub_p`, `mul_sv` and `mul_p` by a vector or a scalar, and `dotp`
+- **Pixel loads differ in two places** (disc 1.5; type 5 matched in full):
+  - In pixel types 2 and 4, `ld_p` writes the first three elements and leaves the fourth as it was. Nuance zeroes it.
+  - In type 6, the pixel's fourth byte loads into the low byte of the third element: `479106c5` gives `018000c5` for that element. `st_p` writes that low byte back. Nuance drops the byte on the load (`01800000`) and stores `00`.
 - Nuance has neither ROM, and nothing faults past their ends. Every data ROM and instruction ROM dump, on every MPE, came back with the same 4 KB.
 - `configa` reads `0x03030000` on MPE 0 in Nuance: halted out of reset, where the hardware has it running its instruction ROM.
 - `icachectl` and `dcachectl` read 0 on MPEs 0 and 3 in Nuance, where the hardware has the cache settings above.
