@@ -1,5 +1,7 @@
 What a real NUON does, measured on a Samsung DVD-N501 with the [nuon-probe](https://github.com/jim-edwards/nuon-probe) test disc. These are the numbers the MAME core has to match.
 
+From version 1.4 the probe also runs without a disc: [nuon-llvm](https://github.com/jim-edwards/nuon-llvm)'s debugger loads it over the controller-port link adapter onto a player at its debug monitor, and reads the results back from memory.
+
 The disc runs about 500 small tests on MPEs 0-2, plus a few reads on MPE 3, where its own program runs. It reports the results over the player's video output (data pages) and S/PDIF. Timings are in 54 MHz ticks, counted with the video timing generator's line and pixel counters over the Communication Bus.
 
 | | Meaning |
@@ -16,6 +18,7 @@ Runs so far:
 | 2026-12-09 | 1.1 | All results, the BIOS RAM and table dumps (video), and where each fault stopped |
 | 2026-12-09 | 1.2 | All 547 results; the conflict mapped; ALU flags from known `cc`; MPE 0's data ROM, cache tags and control registers |
 | 2026-12-09 | 1.3 | All 550 results; MPE 0's instruction ROM (the boot loader); what a failed access raises |
+| 2026-12-14 | 1.4 (link) | All 668 results in four minutes, no disc. Within 2% of 1.3 on 462 of 486 timings. More latencies, flags, the data cache's store policy, DMA with two MPEs, every MPE's control registers |
 
 ## The MPE pipeline
 
@@ -30,9 +33,12 @@ A producer and a consumer were run 0 to 6 packets apart; the test then reported 
 | Producer | Seen by the next packet | Seen from 2 packets on |
 |---|---|---|
 | ALU (`add`) | new value | new value |
-| `mul` | **old value** | new value |
-| `ld_s` | **old value** | new value |
-| `ld_v` | **old value** | new value |
+| Flags: `cmp` then `bra eq`, `sub` then `addwc` | new value | new value |
+| `mul`, `mul_sv`, `mul_p`, `dotp` | **old value** | new value |
+| `ld_s`, `ld_b`, `ld_w` | **old value** | new value |
+| `ld_v`, `ld_sv`, `ld_p` | **old value** | new value |
+
+The same on MPEs 0, 1 and 2. Flags are ready for the very next packet, for a branch and for `addwc` alike.
 
 ### A load followed by `mv_s` halts the MPE 🟢
 
@@ -136,7 +142,9 @@ It holds 76 bytes of code:
 
 During the tests those bits read clear. `configa` says MPE 0 comes out of reset running this ROM, and MPEs 1-3 come out halted (see [Setup the BIOS leaves](#setup-the-bios-leaves-)). 🟡 Which path a real boot takes, and what sets those bits, is not measured.
 
-MPE 2 reads zeros over the same range, so only MPE 0 has an instruction ROM. `20208000-2020FFFF` returns the same 32 KB on MPE 0 and MPE 2. It is not code and not in the flash, and it is not understood yet.
+MPEs 1 and 2 read zeros over the same range, so only MPE 0 has an instruction ROM.
+
+A DMA from `20208000-2020FFFF` finishes but writes nothing. Disc 1.3 seemed to find an unknown 32 KB there, the same on MPEs 0 and 2. It was the dump buffer's earlier contents: on 1.4 the same offsets held what a previous test had left in the buffer.
 
 ### Faults and hangs 🟢
 
@@ -156,6 +164,23 @@ Only MPEs 0 and 3 have caches; MPEs 1 and 2 read 0 from both control registers. 
 | MPE 3 | `0x50000022` | direct-mapped, 4 KB, 64-byte blocks | `0x201` | 3 ways of 1 KB, 32-byte blocks (3 KB) |
 
 The `5` at the top of MPE 3's `icachectl` is the diagnostic `cState` field.
+
+### MPE 0's data cache is write-back, and a store miss allocates 🟢
+
+Disc 1.4 filled a line of SDRAM with a pattern by DMA, which bypasses the cache, then:
+
+| Step | Read | Meaning |
+|---|---|---|
+| Load the line | the pattern | |
+| Store to it, then load | the stored word | |
+| Read the line back by DMA | the pattern | memory was not written: **write-back** |
+| Write it by DMA, then load | the stored word | DMA does not update or invalidate the cache |
+| Store to a line not in the cache, read it back by DMA | the old pattern | the store miss stayed in the cache: **write-allocate** |
+| Evict everything, read the first line back by DMA | the stored word | the dirty line was written back over the DMA's data |
+
+One pass of loads over 64 lines just stored to takes 1.47 ticks a packet, the same as over lines just loaded. Lines not touched take 23. So a store miss fetches its line.
+
+Software has to write back or invalidate lines around any DMA to cached memory, as the BIOS's `_DCacheSyncRegion` and `_DCacheInvalidateRegion` do.
 
 ### MPE 0's data cache lives in its data RAM 🟢
 
@@ -177,14 +202,27 @@ Every load at stride 32 or more misses: about 50 ticks on the Main Bus and 76 on
 
 ### DMA 🟢
 
-Ticks per linear transfer, started and waited for from MPE 1 or 2:
+Ticks per linear transfer, started and waited for from MPE 1 or 2. The length field counts longs:
 
-| Transfer | 4 bytes | 16 bytes | 64 bytes | 255 bytes |
+| Transfer | 4 longs | 16 longs | 64 longs | 255 longs |
 |---|---|---|---|---|
 | Main Bus read | 48 to 50 | 61 to 66 | 139 to 159 | |
 | Other Bus read | 69 | 87 to 98 | 197 to 199 | 581 |
 | Main Bus write | 32 | 50 | 159 | |
 | Other Bus write | 64 | 95 | 199 | |
+
+### DMA with two MPEs 🟢
+
+MPE 1's 64-long reads, in ticks each, while MPE 2 runs 64-long reads back to back:
+
+| MPE 1 reads on | MPE 1 alone | MPE 2 on the Main Bus | MPE 2 on the Other Bus |
+|---|---|---|---|
+| Main Bus | 168.5 | 316.4 | 158.4 |
+| Other Bus | 203.5 | 203.6 | 207.6 |
+
+- **Main Bus:** a second MPE halves the first one's rate, so one MPE's back-to-back reads already take most of the bus.
+- **Other Bus:** a second MPE barely slows the first.
+- **Across buses:** neither bus slows the other.
 
 ### Reported on MPE 3 and the shared bus 🔵
 
@@ -192,7 +230,7 @@ Measured independently on another N501; the probe disc has not repeated these ye
 
 - On MPE 3, a data cache miss costs about 53 cycles and an instruction cache miss about 65.
 - Code whose instruction cache lines collide with the BIOS's `_DMABiLinear` collapses the frame rate.
-- With every MPE running DMA, the bus carries about 124 to 139 MB/s, depending on the shape of the blocks. Two MPEs already fill it.
+- With every MPE running DMA, the bus carries about 124 to 139 MB/s, depending on the shape of the blocks. Two MPEs already fill it. On the Main Bus the probe agrees (above).
 
 ## Between MPEs 🟢
 
@@ -209,6 +247,10 @@ Measured independently on another N501; the probe disc has not repeated these ye
 - Video timing generator: `vid_hlen` 3432, `vid_vlen` 525, `vid_aline` 23, `vid_alen` 239, `vid_blen` 536 (NTSC).
 - `timer1` did not count during the tests.
 - `_MemAlloc` in `kMemSysRam` fails at every size from 2 MB down to 64 KB. Allocations in SDRAM work.
+- Control registers, as dumped from MPEs 0, 1 and 2 by disc 1.4 (not worked through yet):
+  - `20500700-205007D0` repeat `configa` on every MPE.
+  - `20500500-205005F0` repeat one pair of registers eight times, and so do `20500600-205006F0`.
+  - `20500360` and `20500370` read `4A6F686E 204D6174` on every MPE: ASCII "John Mat".
 
 ## The BIOS in RAM 🟢
 

@@ -94,7 +94,7 @@ Every MPE sees its own memory at `20000000`, as if it were MPE 0. Other MPEs, an
 |---|---|---|---|---|---|---|
 | `20000000` | `dtrom` data ROM | 16 KB | – | – | – | 🟢 dumped |
 | `20100000` | `dtram` data RAM | 8 KB | 4 KB | 4 KB | 4 KB | 🟢 |
-| `20200000` | `irom` instruction ROM | 128 B, repeated to 32 KB | ? | – | ? | 🟢 MPE 0 dumped |
+| `20200000` | `irom` instruction ROM | 128 B, repeated to 32 KB | – | – | ? | 🟢 dumped |
 | `20300000` | `iram` instruction RAM | 8 KB | 4 KB | 4 KB | 4 KB | 🟢 |
 | `20400000` | `dtags` data cache tags | 1 KB | – | – | 512 B | 🟢 |
 | `20480000` | `itags` instruction cache tags | 1 KB | – | – | 512 B | 🟢 |
@@ -146,7 +146,7 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 
 | # | Gap | Why it matters | How to map it | Status |
 |---|---|---|---|---|
-| 1 | NUON instruction ROM (`20200000`): size and contents | Nothing boots without it | Dumped by DMA on disc 1.3: 128 bytes on MPE 0, nothing on MPE 2. See [the boot loader](Hardware-Tests#mpe-0s-instruction-rom-the-boot-loader). Still open: MPE 1 (its DMA was stuck), what sets the `mpectl` bits the loader tests, and the 32 KB at `20208000` | 🟡 MPE 0 done |
+| 1 | NUON instruction ROM (`20200000`): size and contents | Nothing boots without it | Dumped by DMA on discs 1.3 and 1.4: 128 bytes on MPE 0, nothing on MPEs 1 and 2. See [the boot loader](Hardware-Tests#mpe-0s-instruction-rom-the-boot-loader). Still open: what sets the `mpectl` bits the loader tests | 🟡 nearly |
 | 2 | MPE 0 data ROM (`20000000`) | Audio decoding and BIOS math use its tables | Dumped on disc 1.2, by load and again by DMA on 1.3: 16 KB, CRC32 `2faf1c47`. See [the data ROM](Hardware-Tests#mpe-0s-data-rom) | 🟢 answered |
 | 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Discs 1.2 and 1.3 tried a DMA of 64 KB from `90000000` (512 copies of the 32 registers, data on D16-23). The DMA never finished and raised no exception, so the read needs another route: find how the HAL reaches Sally. Then disassemble the HAL's drive and front panel calls, and put a logic analyser on the serial links. The A23 half (`90800000`) is for a later disc | 📝 next disc |
 | 4 | KS1454 DSP's registers | Running the drive in MAME | Disassemble MIC2's DSP routines; the DSP's data sheet if one turns up | 📝 desk work |
