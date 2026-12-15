@@ -24,6 +24,7 @@ Runs so far:
 | 2026-12-14 | 1.7 (link) | All 736 results. Branch conditions, loop counters, `modulo`, `range` and `addr`; the data cache traced load by load |
 | 2026-12-14 | 1.8 (link) | All 753 results. Pixel DMA and how it lays out pixel maps in SDRAM; bilinear scalar and vector loads |
 | 2026-12-14 | 1.9 (link) | All 761 results. The pixel map layout, bit by bit |
+| 2026-12-15 | 1.10 (link) | All 846 results. The data cache's tags read after every access: its replacement rule; the local RAM windows; wide maps, clusters, backward transfers and Z in pixel DMA |
 
 ## The MPE pipeline
 
@@ -92,6 +93,10 @@ What MPE 0's loads could read, and where they faulted:
 | Instruction ROM, `20200000` | faults at once (`ld_s`); 128 bytes by DMA | faults at once; zeros by DMA |
 | Data tags, `20400000` | 1 KB, then a fault | |
 | Instruction tags, `20480000` | 1 KB, then a fault | |
+| Data RAM, `20100000` | 8 KB, then a fault to the end of the 1 MB window | 4 KB, then a fault |
+| Instruction RAM, `20300000` | 8 KB, then a fault to the end of the 1 MB window | 4 KB, then a fault |
+
+Disc 1.10 loaded from offsets `1000` to `FF000` past each RAM's start: nothing repeats.
 
 ### MPE 0's data ROM
 
@@ -109,7 +114,7 @@ Two stretches stand out:
 
 ### Cache tags
 
-After the tests, MPE 0's data tags held addresses in the System Bus region the probe had swept. Its instruction tags held addresses inside the BIOS in System Bus SDRAM (`8078C000-807A05C0`): MPE 0 runs BIOS code through its instruction cache.
+The data tags are one word per line, way-major: way w, set s at `20400000 + w × 100 + s × 4` (3 ways × 64 sets = `300` bytes). A word holds the line's address, with bit 0 set when valid; a store sets bits 1 and 4 as well (🟡 which of the two means dirty is not separated). The 256 bytes from `20400300` read 0. After the tests of disc 1.2, MPE 0's data tags held addresses in the System Bus region the probe had swept. Its instruction tags held addresses inside the BIOS in System Bus SDRAM (`8078C000-807A05C0`): MPE 0 runs BIOS code through its instruction cache.
 
 ### MPE 0's instruction ROM: the boot loader
 
@@ -153,7 +158,7 @@ A DMA from `20208000-2020FFFF` finishes but writes nothing. Disc 1.3 seemed to f
 
 ### Faults and hangs 🟢
 
-- A load from something that is not fitted sets `excepsrc` bit 7 (`0x80`). That covers the instruction ROM, the data ROM past 16 KB (or on MPEs 1 and 2), and the tag RAMs past 1 KB.
+- A load from something that is not fitted sets `excepsrc` bit 7 (`0x80`). That covers the instruction ROM, the data ROM past 16 KB (or on MPEs 1 and 2), the tag RAMs past 1 KB, and the data and instruction RAMs past their size.
 - Other Bus DMA from the flash (`F0000000`) or SRAM 0 (`90000000`) never finishes, and raises no exception.
 - Main Bus DMA from MPE 2's `21200000` returned 32 KB of zeros, then never finished.
 
@@ -178,7 +183,7 @@ Disc 1.6 ran `ld_p (xy)` and `ld_p (uv)` over a table where every word and halfw
 
 ## Pixel DMA lays pixel maps out in tiles 🟢
 
-Discs 1.8 and 1.9 wrote blocks with pixel DMA and found where every pixel landed in SDRAM, and read linear patterns back the other way. Pixel DMA reads and writes use the same layout. Each bit of a pixel's address is one bit of x or y, or an XOR of a few. In halfwords from the map's base (byte address = 2 × h):
+Discs 1.8 to 1.10 wrote blocks with pixel DMA and found where every pixel landed in SDRAM, and read linear patterns back the other way. Pixel DMA reads and writes use the same layout. Each bit of a pixel's address is one bit of x or y, or an XOR of a few. In halfwords from the map's base (byte address = 2 × h):
 
 **32-bit pixels (type 4):**
 
@@ -192,15 +197,16 @@ Discs 1.8 and 1.9 wrote blocks with pixel DMA and found where every pixel landed
 |---|---|---|---|---|---|---|---|
 | Is | x0 | x1 ^ x2 ^ y1 ^ y2 | x1 | y0 | y1 | y2 | x3, x4, ... then y3, ... |
 
-- **Tiles:** each is 128 bytes: 4 × 8 pixels of 32 bits, or 8 × 8 of 16 bits. They run across the map, then down in rows of 8 lines. For a 16-pixel-wide 32-bit map that is h6 = x2, h7 = x3, h8 = y3.
+- **Tiles:** each is 128 bytes: 4 × 8 pixels of 32 bits, or 8 × 8 of 16 bits. They run across the map, then down in rows of 8 lines: tile = (y >> 3) × tiles per row + tile x, at any width (24 and 360 checked). For a 16-pixel-wide 32-bit map that is h6 = x2, h7 = x3, h8 = y3.
+- **Tiles per row are counted mod 128.** A 32-bit map 720 pixels wide (180 tiles) put row 8 at 52 tiles; a 16-bit map 720 wide (90 tiles) is laid out in full. So a 32-bit map can be at most 508 pixels wide.
 - **Half order:** for 32-bit pixels, h0 = x0: an odd x stores the pixel with its 16-bit halves swapped.
-- **Cluster bit:** this moves x3 up a bit (h7 → h8). 🟡 The bit in between is presumably y3, giving 512-byte clusters of 2 × 2 tiles, as the manual's alignment rule suggests.
+- **Cluster bit:** clusters of 2 × 2 tiles, 512 bytes, 8 pixels by 16 rows. For 32-bit pixels, h6 = x2 ^ y3 and h7 = y3 inside the cluster; then x3, ... (clusters across) and y4, ... (down). Checked on maps 16, 32 and 720 wide.
 - **Vertical transfers (V):** they take the pixels in MPE memory in columns, and lay them out in SDRAM as a horizontal transfer does.
-- **Type 5:** the Z values and the pixels are stored apart.
+- **Backward transfers:** mode bit A (bit 0) counts x down from the given x, and B (bit 9) counts y down from the given y; with V, A counts y down. The block ends at x − length + 1. Below 0, x wraps at 1024 and the address follows, with no clipping to the map.
+- **Z (types 5 and 6):** every tile of pixels has a tile of Zs just before it, so a tile takes 256 bytes. A Z sits where its pixel would, with h1 inverted. With ZZZ = 7 (pixels only), type 5 takes the MPE side as plain 16-bit pixels, two to a long.
+- **Base:** added to the tiled offset, not ORed: a base 128 or 512 bytes off a 512-byte boundary moved every pixel by that much.
 - **Z compare** works as the manual says.
-- **Checked against:** maps 8, 16 and 32 pixels wide, blocks up to 32 × 16, and a block at y = 56-63.
-
-🟡 Not measured yet: wider maps such as a 720-pixel frame buffer, the Z layout, and backward transfers (a backward 8 × 1 write stored only its first pixel).
+- **Checked against:** maps 8, 16, 24, 32, 360 and 720 pixels wide, blocks up to 32 × 16, and blocks at x = 704 and y = 56-63.
 
 ## Caches and memory
 
@@ -230,6 +236,8 @@ Disc 1.4 filled a line of SDRAM with a pattern by DMA, which bypasses the cache,
 
 One pass of loads over 64 lines just stored to takes 1.47 ticks a packet, the same as over lines just loaded. Lines not touched take 23. So a store miss fetches its line.
 
+The fill comes after the store. Straight after a store miss (disc 1.10) the tags were unchanged, `dcachectl`'s way field already pointed at the way to fill, and `dcachectl` bit 29 was set. By the next access the line was in that way, marked dirty.
+
 Software has to write back or invalidate lines around any DMA to cached memory, as the BIOS's `_DCacheSyncRegion` and `_DCacheInvalidateRegion` do.
 
 ### MPE 0's instruction cache lives in its instruction RAM 🟢
@@ -239,7 +247,7 @@ MPE 0's instruction cache is 8 KB and direct-mapped (`icachectl` `0x032`), the s
 - The word at `20301800` changed to `81008100`, two `nop`s. A line from address A is kept at `20300000 + (A & 1FFF)`, as the data cache keeps its lines in data RAM. Code running from instruction RAM on MPE 0 is overwritten by cache fills that map onto it.
 - Cold, the call took 1008 ticks more than warm for 16 lines of 64 bytes: **about 63 ticks per instruction cache miss** from Main Bus SDRAM. Warm, the code ran at one tick per packet.
 
-### MPE 0's data cache is three-way, without random replacement 🟢
+### MPE 0's data cache is three-way, and fills the way after the one used last 🟢
 
 Loads going round n lines that are 2 KB apart, which all fall in one set:
 
@@ -264,11 +272,16 @@ Discs 1.7 and 1.8 went round four lines of one set in six patterns, then timed t
 | ADCDACAB | `A. D. CM D. AM CM A. BM` |
 | ABCD | `AM BM CM DM` |
 
-🟡 No simple rule fits all six. LRU predicts 85% of the accesses, including all of ABCABD and ABCD, but in ABCAD the fill for B replaces D although C is older. The closest, at 88%, is not-recently-used: replace the least recently used of the lines not hit since they were filled. FIFO and random replacement fit worse.
+Disc 1.10 read the set's three tags and `dcachectl` after every access of four sequences (65 fills):
+
+- **`dcachectl` bits 12-13** hold the way last used, by a hit or a fill. There is one field for the whole cache, not one per set.
+- **A miss fills the next way**, (that way + 1) mod 3, whatever the line in it. Every fill did.
+
+All six timed patterns are steady states of this rule. ABACAD, ADCDBDAC and ADCDACAB can each settle into two cycles, depending on what the set held first, which is why the rule seemed not to fit when simulated from one starting state.
 
 ### MPE 0's data cache lives in its data RAM 🟢
 
-The BIOS leaves MPE 0's `dcachectl` at `0x211`: three ways of 2 KB with 32-byte blocks, 6 KB in all. The cache's lines are stored in MPE 0's local data RAM from `20100000`. Disc 1.0 stored a timestamp there before a loop of Main Bus loads, and the loop's cache fills overwrote it. 🟡 The exact placement of each way is not measured yet.
+The BIOS leaves MPE 0's `dcachectl` at `0x211`: three ways of 2 KB with 32-byte blocks, 6 KB in all. The cache's lines are stored in MPE 0's local data RAM from `20100000`. Disc 1.0 stored a timestamp there before a loop of Main Bus loads, and the loop's cache fills overwrote it. A line in way w, set s is kept at `20100000 + w × 800 + s × 20` (disc 1.10 found its lines there, in the ways the tags gave).
 
 ### Load costs 🟢
 
@@ -359,11 +372,14 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
 - **Pixel type 6 differs** (discs 1.5 and 1.6). Types 1 to 5 matched, with and without chroma normalisation, and so did type 4's control byte through `ld_pz` and `st_pz`. In types 2 and 4, `ld_p` leaves the fourth element unchanged, as the manual says.
   - The pixel's low byte, unused in the manual, loads into the low byte of the third element: `479106c5` gives `018000c5` for that element. `st_p` and `st_pz` write that byte back. Nuance dropped it on the load (`01800000`) and stored `00`.
   - `st_pz` stores the Z word, the fourth element, after the pixel. In Nuance that store was commented out.
-  - Nuance's local branch `pixel-load` fixes both; the probe's type 6 results then match the player.
+  - Nuance's [PR #164](https://github.com/andkrau/NuanceResurrection/pull/164) fixes both; the probe's type 6 results then match the player.
 - Nuance has neither ROM, and nothing faults past their ends. Every data ROM and instruction ROM dump, on every MPE, came back with the same 4 KB.
 - **`cc` bits 9 and 10** (`cf0`, `cf1`) cannot be set with `st_s` on the player: `$7FF` reads back `$1FF`, so `cf0lo` and `cf1lo` branch and `cf0hi` and `cf1hi` do not. Nuance keeps the bits. Every other branch condition matched Nuance for 32 `cc` values (disc 1.7).
 - **Pixel maps in SDRAM:** Nuance stores them row by row, and keeps no Z for type 5 where the player does. That is consistent as long as everything goes through pixel DMA, but linear DMA or loads of a pixel map see different bytes than on the player (disc 1.8).
-- **Nuance's libretro core crashes** on a backward pixel DMA: its copy loops use unsigned indexes, and the steps are negative (disc 1.8).
+- **Nuance's libretro core crashes** on a backward pixel DMA: its copy loops use unsigned indexes, and the steps are negative (disc 1.8). Nuance's [PR #164](https://github.com/andkrau/NuanceResurrection/pull/164) fixes the crash.
+- **Backward pixel DMA** fills the block from its far end in Nuance (x + length − 1 down to x); the player counts down from x (disc 1.10).
+- **Type 6 pixel DMA** writes nothing in Nuance (disc 1.10).
+- Nuance has no cache tag RAM, way field or holes in the local windows: those reads return `CDCDCDCD` or 0 where the player has tags or faults (disc 1.10).
 - **Bilinear `ld_sv` and `ld_v`:** the player steps 8 bytes per element for `ld_sv (xy)` and 16 for `ld_v (xy)`. Nuance builds from before 8 December 2026 got these wrong; current Nuance matches (disc 1.8).
 - `configa` reads `0x03030000` on MPE 0 in Nuance: halted out of reset, where the hardware has it running its instruction ROM.
 - `icachectl` and `dcachectl` read 0 on MPEs 0 and 3 in Nuance, where the hardware has the cache settings above.
