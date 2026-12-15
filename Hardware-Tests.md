@@ -213,7 +213,7 @@ Discs 1.8 to 1.10 wrote blocks with pixel DMA and found where every pixel landed
 - **Cluster bit:** clusters of 2 × 2 tiles, 512 bytes, 8 pixels by 16 rows. For 32-bit pixels, h6 = x2 ^ y3 and h7 = y3 inside the cluster; then x3, ... (clusters across) and y4, ... (down). Checked on maps 16, 32 and 720 wide.
 - **Vertical transfers (V):** they take the pixels in MPE memory in columns, and lay them out in SDRAM as a horizontal transfer does.
 - **Backward transfers:** mode bit A (bit 0) counts x down from the given x, and B (bit 9) counts y down from the given y; with V, A counts y down. The block ends at x − length + 1. Below 0, x wraps at 1024 and the address follows, with no clipping to the map.
-- **Z (types 5 and 6):** every tile of pixels has a tile of Zs just before it, so a tile takes 256 bytes. A Z sits where its pixel would, with h1 inverted. With ZZZ = 7 (pixels only), type 5 takes the MPE side as plain 16-bit pixels, two to a long.
+- **Z (types 5 and 6):** every tile of pixels has a tile of Zs just before it, so a tile takes 256 bytes. A Z sits where its pixel would, with h1 inverted; a 32-bit Z has its halves swapped for odd x, as its pixel does (found by the MAME bench against run 11's maps). With ZZZ = 7 (pixels only), type 5 takes the MPE side as plain 16-bit pixels, two to a long.
 - **Base:** added to the tiled offset, not ORed: a base 128 or 512 bytes off a 512-byte boundary moved every pixel by that much.
 - **Z compare** works as the manual says.
 - **Checked against:** maps 8, 16, 24, 32, 360 and 720 pixels wide, blocks up to 32 × 16, and blocks at x = 704 and y = 56-63.
@@ -369,12 +369,12 @@ The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump 
 
 nuon-probe's `mame-bench` command runs the link build's tests on the MPEs of MAME's `n501` machine, the way the probe runs them on the player, and compares every value with run 12. A timed test is compared by the cycles per packet it works out from its counter stamps, within 2%, not by the raw stamps, which depend on when it ran. What one test leaves for the next (`cc_at_start`, a vector element `ld_p` does not write) is set aside.
 
-Latest full run, 15 December 2026, against `nuon-dev` with every instruction, pixel and bilinear operation, and the Communication Bus with the video counters on it: 838 tests compared, in 2.6 seconds.
+Latest full run, 15 December 2026, against `nuon-dev` with every instruction, the Communication Bus with the video counters on it, and Main Bus, Other Bus and pixel DMA: 838 tests compared, in 2.1 seconds. Dumps are checked by CRC.
 
 | | Tests |
 |---|---|
-| Every value matches the player | 694 |
-| Values differ | 136 |
+| Every value matches the player | 741 |
+| Values differ | 89 |
 | Timed out in MAME | 4 |
 | No timing figures | 4 |
 
@@ -385,10 +385,14 @@ Latest full run, 15 December 2026, against `nuon-dev` with every instruction, pi
 | T2 instructions | 216 of 216 | |
 | T3 hazards | 306 of 306 | |
 | T4 memory | 82 of 139 | the data and instruction caches |
-| T5 DMA | 0 of 21 | Main Bus and Other Bus DMA |
+| T5 DMA | 0 of 21 | DMA timing (MAME completes a command at once) |
 | T7 interrupts | 0 of 3 | interrupts |
 | T8 results and flags | 81 of 81 | |
-| T9 dumps | 8 of 64 | DMA, including pixel DMA |
+| T9 dumps | 55 of 64 | control register dumps, which hold live pipeline state and BIOS values; the second half of `irom_dma`, which is what MPE 0's data cache left in the buffer |
+
+All 46 pixel DMA and pixel map tests match, so MAME lays pixel maps out exactly as the player does.
+
+DMA timing needs better measurements: each T5 test polls `mdmactl` in a 6-tick loop, so a fixed latency gives times in steps of 6, while the player's averages fall between them; the best linear fit still misses by 3 to 9%, and Main Bus writes are not linear in length.
 
 Every result and flag, and every instruction timing the probe measures, matches: one tick per packet, two more for a taken branch in the `nop` form, load and multiply results a tick late, and the port conflict that halts the MPE. The 58 loads past the end of local memory fault with the same `excepsrc` and `pcexec`.
 
@@ -397,6 +401,7 @@ Things the bench showed about the hardware:
 - A load that faults raises its exception when its result would land, a tick after the load: the player's `pcexec` is the packet after the one following the load.
 - Relative branches count from the start of the instruction holding the branch, as VM Labs' assembler encodes them; the manual says from the packet after it.
 - Without chrominance normalisation, `st_p` and `st_pz` saturate chroma to 0..255, as they do luma; the manual says -128..127.
+- A 32-bit Z in a type 6 pixel map has its halves swapped for odd x, as its pixel does.
 
 ## Where Nuance differs
 
