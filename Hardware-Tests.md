@@ -23,6 +23,7 @@ Runs so far:
 | 2026-12-14 | 1.6 (link) | All 726 results. Bilinear addressing, the remaining pixel types, the data cache's replacement |
 | 2026-12-14 | 1.7 (link) | All 736 results. Branch conditions, loop counters, `modulo`, `range` and `addr`; the data cache traced load by load |
 | 2026-12-14 | 1.8 (link) | All 753 results. Pixel DMA and how it lays out pixel maps in SDRAM; bilinear scalar and vector loads |
+| 2026-12-14 | 1.9 (link) | All 761 results. The pixel map layout, bit by bit |
 
 ## The MPE pipeline
 
@@ -177,24 +178,29 @@ Disc 1.6 ran `ld_p (xy)` and `ld_p (uv)` over a table where every word and halfw
 
 ## Pixel DMA lays pixel maps out in tiles 🟢
 
-Disc 1.8 wrote blocks of pixels to SDRAM with pixel DMA and read the bytes back with linear DMA, and the other way round. A map is not stored row by row. For 32-bit pixels (type 4), map width 16:
+Discs 1.8 and 1.9 wrote blocks with pixel DMA and found where every pixel landed in SDRAM, and read linear patterns back the other way. Pixel DMA reads and writes use the same layout. Each bit of a pixel's address is one bit of x or y, or an XOR of a few. In halfwords from the map's base (byte address = 2 × h):
 
-| | x = 0 | 1 | 2 | 3 |
-|---|---|---|---|---|
-| y = 0 | word 0 | 4, halves swapped | 1 | 5, swapped |
-| y = 1 | 3 | 7, swapped | 2 | 6, swapped |
-| y = 2 | 9 | 13, swapped | 8 | 12, swapped |
-| y = 3 | 10 | 14, swapped | 11 | 15, swapped |
+**32-bit pixels (type 4):**
 
-- **Tiles:** a 4 × 4 tile takes 64 bytes. Pixels 4-7 of the same rows go 32 words on; rows 4-7 land in words 16-31.
-- **Odd x:** the pixel goes 4 words on, with its 16-bit halves swapped.
-- **Inside a tile:** the word is 8 × y1 + 2 × y0 + (x1 XOR y0 XOR y1), in bits of x and y.
-- **Reads:** a pixel DMA read uses the same mapping.
-- **16-bit pixels (type 2)** are tiled too. In halfwords, row 0's pixels 0-7 go to 0 1 6 7 2 3 4 5, pixels 8-15 64 halfwords on, and row 1 8 halfwords on.
-- **Type 5:** the Z values and the pixels are stored apart (Z in words 0-7, pixels in 32-39 for an 8 × 2 block).
-- **Z compare:** with ZZZ = 1, a pixel and its Z are written only where the target Z is not below the new one, as the manual says.
+| Address bit | h0 | h1 | h2 | h3 | h4 | h5 | h6 and up |
+|---|---|---|---|---|---|---|---|
+| Is | x0 | x1 ^ y0 ^ y1 ^ y2 | y0 | x0 | y1 | y2 | x2, x3, ... then y3, y4, ... |
 
-🟡 The full address function, for larger blocks and other widths, is the next disc's job.
+**16-bit pixels (type 2):**
+
+| Address bit | h0 | h1 | h2 | h3 | h4 | h5 | h6 and up |
+|---|---|---|---|---|---|---|---|
+| Is | x0 | x1 ^ x2 ^ y1 ^ y2 | x1 | y0 | y1 | y2 | x3, x4, ... then y3, ... |
+
+- **Tiles:** each is 128 bytes: 4 × 8 pixels of 32 bits, or 8 × 8 of 16 bits. They run across the map, then down in rows of 8 lines. For a 16-pixel-wide 32-bit map that is h6 = x2, h7 = x3, h8 = y3.
+- **Half order:** for 32-bit pixels, h0 = x0: an odd x stores the pixel with its 16-bit halves swapped.
+- **Cluster bit:** this moves x3 up a bit (h7 → h8). 🟡 The bit in between is presumably y3, giving 512-byte clusters of 2 × 2 tiles, as the manual's alignment rule suggests.
+- **Vertical transfers (V):** they take the pixels in MPE memory in columns, and lay them out in SDRAM as a horizontal transfer does.
+- **Type 5:** the Z values and the pixels are stored apart.
+- **Z compare** works as the manual says.
+- **Checked against:** maps 8, 16 and 32 pixels wide, blocks up to 32 × 16, and a block at y = 56-63.
+
+🟡 Not measured yet: wider maps such as a 720-pixel frame buffer, the Z layout, and backward transfers (a backward 8 × 1 write stored only its first pixel).
 
 ## Caches and memory
 
@@ -357,7 +363,7 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
 - Nuance has neither ROM, and nothing faults past their ends. Every data ROM and instruction ROM dump, on every MPE, came back with the same 4 KB.
 - **`cc` bits 9 and 10** (`cf0`, `cf1`) cannot be set with `st_s` on the player: `$7FF` reads back `$1FF`, so `cf0lo` and `cf1lo` branch and `cf0hi` and `cf1hi` do not. Nuance keeps the bits. Every other branch condition matched Nuance for 32 `cc` values (disc 1.7).
 - **Pixel maps in SDRAM:** Nuance stores them row by row, and keeps no Z for type 5 where the player does. That is consistent as long as everything goes through pixel DMA, but linear DMA or loads of a pixel map see different bytes than on the player (disc 1.8).
-- **Nuance's libretro core crashes** on a vertical or backward pixel DMA (disc 1.8).
-- **Bilinear `ld_sv` and `ld_v`:** the player steps 8 bytes per element for `ld_sv (xy)` and 16 for `ld_v (xy)`. Nuance steps 16 for `ld_sv`, and does not scale `ld_v`'s index at all (disc 1.8).
+- **Nuance's libretro core crashes** on a backward pixel DMA: its copy loops use unsigned indexes, and the steps are negative (disc 1.8).
+- **Bilinear `ld_sv` and `ld_v`:** the player steps 8 bytes per element for `ld_sv (xy)` and 16 for `ld_v (xy)`. Nuance builds from before 8 December 2026 got these wrong; current Nuance matches (disc 1.8).
 - `configa` reads `0x03030000` on MPE 0 in Nuance: halted out of reset, where the hardware has it running its instruction ROM.
 - `icachectl` and `dcachectl` read 0 on MPEs 0 and 3 in Nuance, where the hardware has the cache settings above.
