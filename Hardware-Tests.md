@@ -378,7 +378,7 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
 - **Pixel maps in SDRAM:** Nuance stores them row by row, and keeps no Z for type 5 where the player does. That is consistent as long as everything goes through pixel DMA, but linear DMA or loads of a pixel map see different bytes than on the player (disc 1.8).
 - **Nuance's libretro core crashes** on a backward pixel DMA: its copy loops use unsigned indexes, and the steps are negative (disc 1.8). Nuance's [PR #164](https://github.com/andkrau/NuanceResurrection/pull/164) fixes the crash.
 - **Backward pixel DMA** fills the block from its far end in Nuance (x + length − 1 down to x); the player counts down from x (disc 1.10).
-- **Type 6 pixel DMA** writes nothing in Nuance (disc 1.10).
+- **Type 6 pixel DMA** wrote nothing in Nuance builds before mid-December 2026; current Nuance implements it (disc 1.10).
 - Nuance has no cache tag RAM, way field or holes in the local windows: those reads return `CDCDCDCD` or 0 where the player has tags or faults (disc 1.10).
 - **Bilinear `ld_sv` and `ld_v`:** the player steps 8 bytes per element for `ld_sv (xy)` and 16 for `ld_v (xy)`. Nuance builds from before 8 December 2026 got these wrong; current Nuance matches (disc 1.8).
 - `configa` reads `0x03030000` on MPE 0 in Nuance: halted out of reset, where the hardware has it running its instruction ROM.
