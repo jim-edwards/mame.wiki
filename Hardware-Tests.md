@@ -294,9 +294,7 @@ Nuance, the other NUON emulator, ran the same disc. The useful differences for a
 - Disc 1.5 added these, all matching Nuance in every result and flag:
   - scalar: `sat`, `bits`, `ftst`, `not`, `btst`, shifts and rotates by an immediate, three-operand `add` and `sub`, and `mul` with shifts of 8, 24 and 30
   - vector: `add_sv`, `sub_sv`, `add_p`, `sub_p`, `mul_sv` and `mul_p` by a vector or a scalar, and `dotp`
-- **Pixel loads differ in two places** (disc 1.5; type 5 matched in full):
-  - In pixel types 2 and 4, `ld_p` writes the first three elements and leaves the fourth as it was. Nuance zeroes it.
-  - In type 6, the pixel's fourth byte loads into the low byte of the third element: `479106c5` gives `018000c5` for that element. `st_p` writes that low byte back. Nuance drops the byte on the load (`01800000`) and stores `00`.
-- Nuance has neither ROM, and nothing faults past their ends. Every data ROM and instruction ROM dump, on every MPE, came back with the same 4 KB.
-- `configa` reads `0x03030000` on MPE 0 in Nuance: halted out of reset, where the hardware has it running its instruction ROM.
-- `icachectl` and `dcachectl` read 0 on MPEs 0 and 3 in Nuance, where the hardware has the cache settings above.
+- **Pixel type 6 differs** (disc 1.5). Types 2, 4 and 5 matched; in all of them `ld_p` leaves the fourth element unchanged, as the manual says.
+  - The pixel's low byte, unused in the manual, loads into the low byte of the third element: `479106c5` gives `018000c5` for that element. `st_p` and `st_pz` write that byte back. Nuance dropped it on the load (`01800000`) and stored `00`.
+  - `st_pz` stores the Z word, the fourth element, after the pixel. In Nuance that store was commented out.
+  - Nuance's local branch `pixel-load` fixes both; the probe's type 6 results then match the player.
