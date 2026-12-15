@@ -365,6 +365,38 @@ The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump 
 
 `80000000` holds the BIOS call table: 47 entries of eight bytes, each a `jmp` into the BIOS (`80000000: jmp 8078A928`, ..., `80000040: jmp 80785000`), followed by more BIOS code.
 
+## The MAME bench
+
+nuon-probe's `mame-bench` command runs the link build's tests on the MPEs of MAME's `n501` machine, the way the probe runs them on the player, and compares every value with run 12. Timing values (the counter stamps around a timed body) are set aside until the core counts cycles, and so is what one test leaves for the next (`cc_at_start`).
+
+First full run, 15 December 2026, against `nuon-dev` with the MPE core's first phase (what each instruction does, no timing): 838 tests compared, in 4.5 seconds.
+
+| | Tests |
+|---|---|
+| Every value matches the player | 396 |
+| Only timing values, for later | 319 |
+| Values differ | 74 |
+| Timed out in MAME | 49 |
+
+All the ALU, MUL, ECU and RCU tests match, flags included, and so do the load, store and port conflict hazards and the 58 loads past the end of local memory, which fault with the same `excepsrc` and `pcexec`. What is left needs the second phase: the caches, DMA, interrupts, the video timing generator, and the pixel and bilinear operations.
+
+| Group | Match | Left over, and why |
+|---|---|---|
+| T0 identity | 1 of 5 | `mpectl` bits the BIOS sets, `intsrc`, the video timing generator |
+| T1 time base | – | timing only |
+| T2 instructions | – | timing only, apart from 6 pixel load and store tests |
+| T3 hazards | 273 of 285 | pixel loads and stores |
+| T4 memory | 60 of 75 | the data and instruction caches; one load from MPE 0's instruction RAM that reads what the player left there |
+| T5 DMA | – | timing only |
+| T7 interrupts | 0 of 3 | interrupts |
+| T8 results and flags | 54 of 81 | pixel types and bilinear addressing |
+| T9 dumps | 8 of 64 | DMA |
+
+Two things the bench showed about the hardware:
+
+- A load that faults raises its exception when its result would land, a tick after the load: the player's `pcexec` is the packet after the one following the load.
+- Relative branches count from the start of the instruction holding the branch, as VM Labs' assembler encodes them; the manual says from the packet after it.
+
 ## Where Nuance differs
 
 Nuance, the other NUON emulator, ran the same disc. The useful differences for anyone writing a core:

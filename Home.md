@@ -12,9 +12,9 @@ This fork of [MAME](https://github.com/mamedev/mame) works on emulating the **VM
 
 | Area | State |
 |---|---|
-| NUON chip and MPE devices | 🟡 skeleton: memory maps and registers, no instruction execution |
+| NUON chip and MPE devices | 🟡 the MPEs execute instructions from local memory, with run control through `mpectl`; no caches, DMA or interrupts yet |
 | N501 NUON memory map | 🟡 SDRAM and flash mapped; several areas still unknown |
-| MPE instruction set | ⚪ disassembler only (Olivier Galibert's `nuondasm.cpp`). Execution is being written next: every instruction's results first, checked test by test against the probe's results from the player, then cycle timing. See [Upstream Branches](Upstream-Branches) |
+| MPE instruction set | 🟡 every ALU, MUL, ECU, RCU and MEM operation executes and matches the player in the probe's tests ([the MAME bench](Hardware-Tests#the-mame-bench)); pixel and bilinear operations and cycle timing are next |
 | Communication Bus, DMA, video, audio | ⚪ not started |
 | Host CPU (TMP91C219F) | 🟡 new TMP91C219 device runs the MIC2 program, with a 1 ms timer interrupt that keeps exact time. The servo DSP it drives at `500000` is a logged stub |
 | Reference measurements | 🟢 thirteen probe runs on a real N501, four from disc and nine over the controller-port link, the latest with about 850 tests: see [Hardware Tests](Hardware-Tests) |

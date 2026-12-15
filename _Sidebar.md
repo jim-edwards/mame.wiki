@@ -14,5 +14,6 @@
   - [Pixel DMA](Hardware-Tests#pixel-dma-lays-pixel-maps-out-in-tiles-)
   - [Caches and memory](Hardware-Tests#caches-and-memory)
   - [The BIOS in RAM](Hardware-Tests#the-bios-in-ram-)
+  - [The MAME bench](Hardware-Tests#the-mame-bench)
   - [Where Nuance differs](Hardware-Tests#where-nuance-differs)
 - [Upstream Branches](Upstream-Branches)
