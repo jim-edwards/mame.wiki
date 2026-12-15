@@ -369,14 +369,14 @@ The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump 
 
 nuon-probe's `mame-bench` command runs the link build's tests on the MPEs of MAME's `n501` machine, the way the probe runs them on the player, and compares every value with run 12. A timed test is compared by the cycles per packet it works out from its counter stamps, within 2%, not by the raw stamps, which depend on when it ran. What one test leaves for the next (`cc_at_start`, a vector element `ld_p` does not write) is set aside.
 
-Latest full run, 15 December 2026, against `nuon-dev` with every instruction, the Communication Bus with the video counters on it, and Main Bus, Other Bus and pixel DMA: 838 tests compared, in 2.1 seconds. Dumps are checked by CRC.
+Latest full run, 15 December 2026, against `nuon-dev` with every instruction, the Communication Bus with the video counters on it, Main Bus, Other Bus and pixel DMA, and MPE 0's data and instruction caches: 838 tests compared, in 2.1 seconds. Dumps are checked by CRC; cache tests start from the tags and way pointer the player recorded when it began them.
 
 | | Tests |
 |---|---|
-| Every value matches the player | 741 |
-| Values differ | 89 |
-| Timed out in MAME | 4 |
+| Every value matches the player | 777 |
+| Values differ | 54 |
 | No timing figures | 4 |
+| Timed out in MAME | 3 |
 
 | Group | Match | Left over, and why |
 |---|---|---|
@@ -384,11 +384,13 @@ Latest full run, 15 December 2026, against `nuon-dev` with every instruction, th
 | T1 time base | – | the Communication Bus round trip and the timers |
 | T2 instructions | 216 of 216 | |
 | T3 hazards | 306 of 306 | |
-| T4 memory | 82 of 139 | the data and instruction caches |
+| T4 memory | 118 of 139 | SDRAM timing past a fixed miss cost (long strides, `replace_*`), and `trace_*`, which record raw counter stamps |
 | T5 DMA | 0 of 21 | DMA timing (MAME completes a command at once) |
 | T7 interrupts | 0 of 3 | interrupts |
 | T8 results and flags | 81 of 81 | |
 | T9 dumps | 55 of 64 | control register dumps, which hold live pipeline state and BIOS values; the second half of `irom_dma`, which is what MPE 0's data cache left in the buffer |
+
+Every data cache tag test matches, and with the manual's search rule (a tick per way past the one last used) and a miss cost of 46 ticks from Main Bus SDRAM and 72 from the System Bus, so do the load cost tests up to 128-byte strides.
 
 All 46 pixel DMA and pixel map tests match, so MAME lays pixel maps out exactly as the player does.
 

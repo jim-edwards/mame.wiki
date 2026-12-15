@@ -12,7 +12,7 @@ This fork of [MAME](https://github.com/mamedev/mame) works on emulating the **VM
 
 | Area | State |
 |---|---|
-| NUON chip and MPE devices | 🟡 the MPEs execute instructions from local memory, with run control through `mpectl` and the Communication Bus between them; no caches, DMA or interrupts yet |
+| NUON chip and MPE devices | 🟡 the MPEs execute instructions, with run control through `mpectl`, the Communication Bus between them, DMA, and MPE 0's data and instruction caches; no interrupts yet |
 | N501 NUON memory map | 🟡 SDRAM and flash mapped; several areas still unknown |
 | MPE instruction set | 🟢 every operation, pixel and bilinear form included, matches the player in the probe's tests, results, flags and instruction timing alike ([the MAME bench](Hardware-Tests#the-mame-bench)) |
 | Communication Bus, DMA, video, audio | 🟡 the Communication Bus routes packets between MPEs, and the video unit answers reads of its counters; Main Bus, Other Bus and pixel DMA move data as on the player (no DMA timing yet); video and audio not started |
