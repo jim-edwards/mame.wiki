@@ -15,7 +15,7 @@ This fork of [MAME](https://github.com/mamedev/mame) works on emulating the **VM
 | Area | State |
 |---|---|
 | NUON chip and MPE devices | 🟡 the MPEs execute instructions, with run control through `mpectl`, the Communication Bus between them, DMA, MPE 0's data and instruction caches, and interrupts |
-| Boot | 🟡 both firmware sets (`n501`, BIOS 1.03.42, and `n501u`, BIOS 1.3.52 from the update disc) boot through the BIOS, the HAL and the presentation engine to the start-up screen; the disc drive is not emulated, so it stops there |
+| Boot | 🟡 both firmware sets (`n501`, BIOS 1.03.42, and `n501u`, BIOS 1.3.52 from the update disc) boot through the BIOS, the HAL and the presentation engine to the start-up screen; the disc drive is not emulated, so it stops there; a NUON program (`.cof`) can be quickloaded (`-quik`) and starts through the BIOS as a disc's would: nuon-probe runs its suite this way |
 | N501 NUON memory map | 🟡 SDRAM and flash mapped; several areas still unknown |
 | MPE instruction set | 🟢 every operation, pixel and bilinear form included, matches the player in the probe's tests, results, flags and instruction timing alike ([the MAME bench](Hardware-Tests#the-mame-bench)) |
 | Communication Bus, DMA, video, audio | 🟡 the Communication Bus carries packets between MPEs and to the IO units (video output, DMA controller, system timers); Main Bus, Other Bus and pixel DMA move data as on the player, with timing; the video output shows the main channel (32-bit) and the overlay (8-bit through the lookup table); the MPEG units and audio not started |

@@ -140,6 +140,23 @@ The windows above are the ones the MIC2 program sets up in its first few instruc
 
 The program also disables the watchdog, sets the clock gear to full speed (20 MHz), and ticks a 1 ms timer interrupt whose handler keeps a decimal clock in RAM at `001238`-`00123F`. In MAME that clock stays exactly in step with emulated time.
 
+## Sally (NIC7), as the HAL drives it
+
+The HAL reaches Sally with single-long DMA on the Other Bus (`odmacptr`), never with loads or stores, so its registers are longs 4 bytes apart from `90000000`, with the data in bits 16-23. All of the HAL's Sally code sits in one driver (`8076EA34`-`8076FAB0` in HAL 1.3.52). What it does, as far as the code and a boot in MAME show:
+
+| Register | Address | HAL use |
+|---|---|---|
+| 0-4 | `90000000`-`90000010` | message bytes, out and back |
+| 5 | `90000014` | out: the message's byte count less one, with bit 3 set (`08` for one byte, `0B` for four); back: read for a message from the other side |
+| 6 | `90000018` | out: the message's first byte, a command; back: read with register 5 |
+| 7 | `9000001C` | written 0 before some messages |
+| 8 | `90000020` | control and status: written `10` then `00` around each message, `07` at start-up and `06` after an error; read for status |
+| 9-13 | `90000024`-`90000034` | five more bytes of a message back (the HAL reads up to ten) |
+
+Status bits (register 8, read): bits 0-2 must all be clear before the HAL starts; bit 0 says a reply has arrived (the HAL then reads as many bytes as it asked for, from register 13 down to 0); bits 1 and 2 report a failed exchange; bit 3 says the other side has sent a message of its own, whose command and count are in registers 6 and 5.
+
+With Sally answering nothing, the HAL sends its start-up messages (commands `06`, `09`, `05`, `0D` with counts of 1 and 4, and a two-part message whose first byte is `C`), polls register 8 about 400 times for each, and carries on. Which link (drive or front panel) a message goes to, and the replies, come next: from the TMP91C219 program's side of serial channel 0.
+
 ## Gaps to map next
 
 Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe](https://github.com/jim-edwards/nuon-probe), the test disc for the N501.
@@ -148,7 +165,7 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 |---|---|---|---|---|
 | 1 | NUON instruction ROM (`20200000`): size and contents | Nothing boots without it | Dumped by DMA on discs 1.3 and 1.4: 128 bytes on MPE 0, nothing on MPEs 1 and 2. See [the boot loader](Hardware-Tests#mpe-0s-instruction-rom-the-boot-loader). Still open: what sets the `mpectl` bits the loader tests | 🟡 nearly |
 | 2 | MPE 0 data ROM (`20000000`) | Audio decoding and BIOS math use its tables | Dumped on disc 1.2, by load and again by DMA on 1.3: 16 KB, CRC32 `2faf1c47`. See [the data ROM](Hardware-Tests#mpe-0s-data-rom) | 🟢 answered |
-| 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Discs 1.2 and 1.3 tried a DMA of 64 KB from `90000000` (512 copies of the 32 registers, data on D16-23). The DMA never finished and raised no exception, so the read needs another route: find how the HAL reaches Sally. Then disassemble the HAL's drive and front panel calls, and put a logic analyser on the serial links. The A23 half (`90800000`) is for a later disc | 📝 next disc |
+| 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Discs 1.2 and 1.3 tried a DMA of 64 KB from `90000000` (512 copies of the 32 registers, data on D16-23). The DMA never finished and raised no exception, so the read needs another route: find how the HAL reaches Sally. Then disassemble the HAL's drive and front panel calls, and put a logic analyser on the serial links. The A23 half (`90800000`) is for a later disc | 🟡 the HAL's side mapped ([above](#sally-nic7-as-the-hal-drives-it)); the host CPU's side next |
 | 4 | KS1454 DSP's registers | Running the drive in MAME | Disassemble MIC2's DSP routines; the DSP's data sheet if one turns up | 📝 desk work |
 | 5 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | The instruction ROM repeats through `20207FFF`. Loads past the data ROM (16 KB), the tag RAMs (1 KB) and the data and instruction RAMs (8 KB on MPE 0, 4 KB on the others) fault with `excepsrc` bit 7; nothing else repeats (disc 1.10). See [faults and hangs](Hardware-Tests#faults-and-hangs-) | 🟢 answered |
 | 6 | Whether each SDRAM mirrors above its 8 MB | Code that strays past the end | Main Bus: an MPE 0 load 8 MB above a marker in SDRAM never finished and raised nothing; MPE 0 stayed stuck until power-off (probe 1.12). So no mirror, and no bus error either. System Bus: not measured, as MPE 0 was stuck | 🟡 Main Bus answered |
