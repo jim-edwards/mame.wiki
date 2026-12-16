@@ -21,7 +21,7 @@ The MIC2 program drives the deck through these TMP91C219F pins. The schematic na
 | P10 | `CLOSE` | tray fully closed switch, low when made | 🟢 |
 | P11 | `OPEN` | tray fully open switch, low when made | 🟢 |
 | P12 | `FR` | an output: the program sets it after starting the servo and clears it before a reset | 🟡 |
-| P13 | `LIMITSW` | the sled's inner limit switch, high at the limit | 🟡 |
+| P13 | `LIMITSW` | the sled's inner limit switch, low at the limit. It also reads low while the focus servo is locked: after turning focus on, the program waits for P13 to stay low for 30 ms, and the 1 ms timer then treats 20 ms of high as focus lost. How focus OK reaches the pin is not clear from the schematic | 🟡 |
 | P53 | – | tray motor, open | 🟢 |
 | P54 | – | tray motor, close (both low: stop) | 🟢 |
 | P83 | `RFDATA` | serial data to the RF amplifier | 🟢 |
@@ -29,11 +29,12 @@ The MIC2 program drives the deck through these TMP91C219F pins. The schematic na
 | P85 | `RFCLK` | serial clock to the RF amplifier, data taken on its rising edge | 🟢 |
 | PZ2 | `RFRST` | resets the DSP (and the RF amplifier) while low; the program holds it low for 20 ms | 🟡 |
 | PA0 | – | through a 100 Ω resistor: the servo's ready line. See [the servo's ready line](#the-ready-line) | 🟡 |
-| PA1/AN0 | `SENSE` | from the DSP's `SENSE` pin (102) | 🟢 |
-| PA2/AN1 | `SLOCK` | spindle lock; the 1 ms timer counts how long it stays low | 🟢 |
+| PA1/AN0 | `SENSE` | from the DSP's `SENSE` pin (102). During spin-up the program only checks the spindle's speed while it is low, and speeds the spindle up while it is high | 🟢 pin, 🟡 use |
+| PA2/AN1 | `SLOCK` | spindle lock, high when locked. Spin-up waits for 20 ms of high; the 1 ms timer treats 60 ms of low as lock lost | 🟢 pin, 🟡 use |
 | PA3/AN2 | `MIRR_O` | the mirror signal (track crossings) | 🟢 |
 | PA4/AN3 | `RFO` | the RF level. The focus search samples it with the A/D converter | 🟢 |
-| P90/INT5, P94/TB0IN0 | – | one line on both pins: each edge interrupts, and timer B0 captures the time since the last one. See [the focus search](#focus-search-and-disc-type) | 🟡 |
+| P90/INT5, P94/TB0IN1 | – | one line on both pins: the spindle's FG pulses. See [spindle](#spindle) | 🟡 |
+| P87 | – | read 93 times to pick between two variants of almost everything (servo values, offsets, thresholds); what it is wired to is not clear. MAME reads it high | 🔴 |
 | CS3, A0, `RD`, `WR`, `WAIT` | `DSPCS`, `DAB`, `DSPWAIT` | the DSP's host port | 🟢 |
 
 ### Tray
@@ -47,9 +48,23 @@ In MAME the tray takes 1 s to travel and starts closed.
 The sled has a limit switch (`LIMITSW`) at the inside of the disc. The program finds it in two ways:
 
 - At power-on (`FC2E32`, the state machine in `1546`), it drives the sled inwards with servo command `04` `6000` for 1.5 s, sends `00` `8000`, drives it outwards with `04` `4000` for 150 ms, then stops it with `04` `0000`. It does not look at the switch.
-- Before reading a disc (state `0E`, sub-states 3 to 6), it steps RF amplifier register 6 by one every 10 ms until `LIMITSW` changes: down while the switch is open, then up until it opens again. That moves the sled in and out, so register 6 seems to drive it in steps, but why a sled motor would hang off the RF amplifier is not clear.
+- Before reading a disc (state `0E`, sub-states 3 to 6), it steps RF amplifier register 6 by one every 10 ms until `LIMITSW` changes: up (inwards) while the switch is open, then one step back; or down (outwards) until it opens. So register 6 seems to drive the sled in steps, though why a sled motor would hang off the RF amplifier is not clear.
+- Before focusing (state `01`, sub-states 1 to 7), it finds the switch the same way, steps out until it opens, then goes a fixed distance further out: one step for a DVD, 10 or 15 (by P87) for a CD. That is presumably where each lens of the pickup meets the lead-in.
 
-In MAME the sled moves one step per 10 ms while command `04` has bit 14 set (inwards with bit 13), and one step for each count of RF register 6. `LIMITSW` reads high at step 0.
+In MAME the sled moves one step per 10 ms while command `04` has bit 14 set (inwards with bit 13), and one step for each count of RF register 6. The switch closes at step 0 and opens again three steps out.
+
+### Spindle
+
+The spindle motor's FG output pulses P90 (INT5) and P94 (TB0IN1). Timer B0 runs from φT16 (6.4 µs at 20 MHz) with `TB0MOD` = `2B`, so each rising edge on TB0IN1 captures the count into `TB0CP1`. The INT5 handler (`FC2BA2`) reads the capture, restarts the timer, and when more than `2F` ticks have passed counts a pulse: it sets `124C` bit 1 and keeps the period in `1276`.
+
+Spin-up (state `02`) drives the spindle with servo command `38` (`12AE`, raised by `0100` every 10 ms up to `1800` for a CD or `4000` for a DVD) until two periods running fall in a window (`FC6C69`, `FC6C83`):
+
+| Disc | Fast limit (ticks) | Slow limit (ticks) |
+|---|---|---|
+| CD | `0104` | `016E` (`025E` with `1260` bit 4) |
+| DVD | `02B5` (`015A` with `1250` bit 1) | `03A5` (`06C5` with `1260` bit 4; `02B5` with `1250` bit 1) |
+
+Then it waits for `SLOCK`. In MAME the spindle is at speed as soon as command `38` is `0100` or more: FG pulses every 5.12 ms (800 ticks), `SENSE` is low and `SLOCK` high.
 
 ## KS1454 servo DSP (SIC1)
 
@@ -78,18 +93,24 @@ The program sends a command with `FC217A`, which waits for [the ready line](#the
 
 | Command | Data seen | Use | |
 |---|---|---|---|
-| `00` | `8000`, `C000` | `8000` without waiting for ready, between sled moves and after the focus search; `C000` as a disc start begins | 🔴 |
-| `01` | `B800`, `F900` | `B800` when the focus ramp ends, `F900` as the program looks at what it found | 🔴 |
+| `00` | `8000`, `C000` | `8000` without waiting for ready, between sled moves, after the focus search and whenever the program gives up on a disc; `C000` as a disc start begins. In MAME `8000` turns command `02` off | 🔴 |
+| `01` | `B800`, `F900` | focus sweeps: the program samples `RFO` straight after each ([below](#focus-search-and-disc-type)) | 🟡 |
+| `02` | `E000`, `6000` | focus servo on (`6000` for a CD in some cases); the program then waits for P13 to go low | 🟡 |
+| `03` | `B600` | sent as the disc comes up to speed, and again after the focus balance search; probably tracking on | 🔴 |
 | `04` | `6000`, `4000`, `0000` | sled drive: `6000` in, `4000` out, `0000` stop | 🟡 |
 | `08` | `0900`, `0D00` | the mode. After a reset the program writes it and waits until it reads back from servo address `1000`, as the low byte. `0D00` is used when `1254` bit 5 is set (DVD) | 🟢 |
 | `09`-`0F`, `1A`, `1B` | many | set-up values written at every servo start (`FC1E75`) and when the disc type changes. Command `0C`, `0D`, `0E` and `0F` are each written several times running with different data, so they are probably an indexed table | 🔴 |
+| `05` | `2032` | every 0.5 s while the program waits for data in state `03` | 🔴 |
 | `11` | `2000`, `A000` | starts a measurement: `2000` for servo address `1083`, `A000` for `1085`. The program then waits for the ready line | 🟡 |
+| `13`, `14`, `15` | `C000`, `0000`, `0000` | during the calibrations at the end of spin-up | 🔴 |
 | `17` | `C861` (as the long `C861200C`) | written once per disc start | 🔴 |
 | `18` | `0100`, `0300` | the value in `125C`, shifted up: `0100` after the servo set-up, `0300` after a disc type's coefficients are loaded and after a set-up that timed out | 🔴 |
 | `1C` | `0503`, `0603`, ... | the focus actuator's position during the focus search: bits 4-15 from `12AE`, inverted when `124C` bit 3 is set; the low nibble is always 3 | 🟡 |
 | `1E` | an address | sets the servo memory address for `1F` and for reads at `D9` | 🟢 |
 | `1F` | a value | writes the servo memory word at that address | 🟢 |
 | `20`-`5F` | coefficients | eight-word groups: `20`-`27`, `28`-`2F`, `40`-`47`, `48`-`4F` (each starting `8000`), `30`-`3E`, `50`-`5F` | 🟡 |
+| `33` | `045B`, `0A79`, ... | a coefficient the program also changes during calibration | 🔴 |
+| `38` | `0600`, `0800`-`4000` | spindle drive ([spindle](#spindle)) | 🟡 |
 
 ### Servo memory
 
@@ -101,9 +122,11 @@ Commands `1E` and `1F` write words into what looks like two areas, `0000`-`01FF`
 | `1083` | after command `11` `2000`: a signed offset, averaged over four readings. The program trims RF amplifier register 5 until it changes sign | 🟡 |
 | `1085` | after `11` `A000`: the same, trimmed with RF register 4 | 🟡 |
 | `1008` | written: a gain, lowered by `1000` each time the readings of `1083` spread too far | 🟡 |
+| `1088` | written and read back: the focus balance. Spin-up steps it until the average of three readings of `10D7` is within `0100` of a target: `12B2` (the result of the `1083` trim) with bit 15 flipped, less `0C00` for a DVD with P87 high | 🟡 |
+| `10D7` | read during that search, bit 15 flipped. In MAME it follows `1088`, so the search converges in one step | 🟡 |
 | `001B` | read once the disc type is settled, kept in `12B6` | 🔴 |
 | `00A9`, `00B9` (`0129`, `0139` for DVD) | read during play into `12A8`/`1298` and `12AA`/`129A` | 🔴 |
-| `1093`, `1099`, `10D7`, `10E7` | read during play: signed values, with the same sign-bit flip as `1083` | 🔴 |
+| `1093`, `1099`, `10E7` | read during play: signed values, with the same sign-bit flip as `1083` | 🔴 |
 
 The signed values come back in two's complement; the program flips bit 15 to make them offset binary, averages them, and flips it back.
 
@@ -137,19 +160,33 @@ flowchart TD
     E --> L["Sled to LIMITSW<br/>(sub-states 3-7)"]
     L --> O1["Trim RF 5 against 1083<br/>(sub-states 0A-14)"]
     O1 --> O2["Trim RF 4 against 1085<br/>(sub-states 15-1A)"]
-    O2 --> F["Focus search, sampling RFO<br/>(sub-state 1E)"]
-    F --> T{"disc type found?"}
-    T -- yes --> D["1542 = 20: start that type"]
-    T -- no --> N["1542 = 28: servo reset, try again"]
+    O2 --> F["Focus sweeps, sampling RFO<br/>(sub-states 1E, 1F)"]
+    F --> T{"disc type"}
+    T -- "none" --> N["1542 = 28: servo reset, try again"]
+    T -- "new type" --> E
+    T -- "same type" --> U["1540 = 01: sled to the lead-in,<br/>focus on (02), wait for P13 low"]
+    U --> V["1540 = 02: spin up (38) until<br/>the FG period is in its window,<br/>wait for SLOCK, tracking (03)"]
+    V --> B["Focus balance search<br/>(1088 against 10D7)"]
+    B --> D["1540 = 03: wait for data"]
 ```
 
-The disc type is in `1254`: it starts at `C3`; the others tried are `43`, `23` and `33`. Bit 5 is set for the DVD types: it picks mode `0D00`, the DVD servo addresses (`0129` instead of `00A9`) and DVD values elsewhere. The focus search's reference point depends on the type (`FC4D1D`: `05` for `43`, `16` for `C3`, `27` for `23`, `38` otherwise).
+The disc type is in `1254`: it starts at `C3` (meaning not known yet); the others are `43` (a CD), `23` (a DVD) and `33` (a dual-layer DVD). When the focus sweeps find a different type from the one the servo was set up for, the program sets the servo up again for it and starts over. Bit 5 is set for the DVD types: it picks mode `0D00`, the DVD servo addresses (`0129` instead of `00A9`) and DVD values elsewhere. The focus search's reference point depends on the type (`FC4D1D`: `05` for `43`, `16` for `C3`, `27` for `23`, `38` otherwise).
 
 ### Focus search and disc type
 
-Sub-state `1E` (`FC3AA3`) reads the resting RF level (A/D channel 3, `RFO`) and fills a table at `1312` with it, sets `12AE` to `0500`, writes DSP byte register `16` = `C8`, and ramps the focus actuator: every millisecond it adds `0100` to `12AE` and sends it with command `1C`. For 500 ms it counts pulses on the INT5 line: the interrupt (`FC2BA2`) restarts timer B0 on each edge and counts a pulse when the time since the last one is over `2F` ticks. It stops early after three pulses, and writes register `16` = `C0`. Then `FC3F1F`, `FC42B0` and `FC40AF` work out the disc type from what was seen into `128C`; zero means no disc.
+Sub-state `1E` (`FC3AA3`) reads the resting RF level (A/D channel 3, `RFO`) and fills a table at `1312` with it, sets `12AE` to `0500`, writes DSP byte register `16` = `C8`, and ramps the focus actuator: every millisecond it adds `0100` to `12AE` and sends it with command `1C`. For 500 ms it counts pulses on the INT5 line: the interrupt (`FC2BA2`) restarts timer B0 on each edge and counts a pulse when the time since the last one is over `2F` ticks. It stops early after three pulses, and writes register `16` = `C0`. Then it sends command `01` `B800` and samples (`FC3F1F`), sends `01` `F900` and samples again, and works out the disc type (`FC42B0`, `FC40AF`) into `128C`; zero means no disc.
 
-This is where MAME stops for now: nothing pulses INT5 and `RFO` stays flat, so the program finds no disc and starts again. The next step is a model of the pickup: RF level and focus pulses as the lens passes a disc's surfaces.
+Each sampling pass reads `RFO` up to 12,500 times, smoothing each reading with the one before, and waits for it to rise `50` (of 1023) above the resting level. From there it keeps 149 samples in the table at `1312`. The type, with P87 high:
+
+- the peak is no more than `50` above rest: no disc;
+- otherwise, no more than 10 samples are `8F` above rest: no disc;
+- `166A` set (by the first pass, on a peak shaped a certain way): DVD (`23`);
+- more than `37` samples above `2BC`, or more than 100 samples `8F` above rest: DVD (`23`), else CD (`43`);
+- before those tests, a peak of one particular shape gives `C3`, the type the program starts with; what disc that is, is not known yet.
+
+`FC40AF` then sets `1310` bit 7, a dual-layer DVD, when fewer than 4 samples are `12C` above rest and more than 5 are `5A` above it.
+
+In MAME `RFO` sits at `100` and reads `300` from 5 to 60 ms after each sweep command: a broad, high peak, which the program takes for a single-layer DVD.
 
 ### Status
 
@@ -172,4 +209,8 @@ The status the host sends to the NUON (Sally request `40`, [see Sally](N501-Memo
 | 1 | 1 | ready, and `1240` not zero |
 | 1 | 0 | ready, and a DVD |
 
-In MAME the NUON now sees `08 80`: tray closed, no disc yet.
+In MAME the NUON sees `08 80` while the drive comes up: tray closed, no disc yet.
+
+## Waiting for data
+
+After spin-up the program goes to state `03`. It writes DSP byte registers `0A`-`0C` (`00`, `80`, `01`), reads `4B`, waits a second, and then every half second sends servo command `05` `2032` and writes byte register `11` (`0E`, then `0C`). It is waiting to read something from the disc: sector headers from the data processor, through byte registers not yet mapped. That is the next part of the model.
