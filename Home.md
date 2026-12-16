@@ -5,6 +5,7 @@ This fork of [MAME](https://github.com/mamedev/mame) works on emulating the **VM
 ## Pages
 
 - **[N501 Memory Map](N501-Memory-Map)**: the board, the NUON's address space, MPE local memory, the boot flash, the host CPU, and the gaps still to map.
+- **[N501 Drive](N501-Drive)**: the disc drive: the host CPU's pins to the deck, the KS1454 servo DSP's host port and commands, the KS1462 RF amplifier, and the MIC2 program's start-up, calibration and focus search.
 - **[Hardware Tests](Hardware-Tests)**: what a real N501 does, measured with the probe disc: pipeline latencies, the load/`mv_s` port conflict, local memory and faults, the data cache's tags and replacement, how pixel DMA lays out pixel maps, DMA costs, the BIOS in RAM.
 - **[Upstream Branches](Upstream-Branches)**: how the work is split into pull requests, and in what order.
 
@@ -19,9 +20,9 @@ This fork of [MAME](https://github.com/mamedev/mame) works on emulating the **VM
 | N501 NUON memory map | 🟡 SDRAM and flash mapped; several areas still unknown |
 | MPE instruction set | 🟢 every operation, pixel and bilinear form included, matches the player in the probe's tests, results, flags and instruction timing alike ([the MAME bench](Hardware-Tests#the-mame-bench)) |
 | Communication Bus, DMA, video, audio | 🟡 the Communication Bus carries packets between MPEs and to the IO units (video output, DMA controller, system timers, controller interface); Main Bus, Other Bus and pixel DMA move data as on the player, with timing; the video output shows 16- and 32-bit main channels and 4-, 8-, 16- and 32-bit overlays with transparency and scaling; the MPEG units and audio not started |
-| Host CPU (TMP91C219F) | 🟡 new TMP91C219 device runs the MIC2 program, with a 1 ms timer interrupt that keeps exact time; it takes the HAL's messages through Sally and answers them. The servo DSP it drives at `500000` is a logged stub, so it reports no disc |
+| Host CPU (TMP91C219F) | 🟡 new TMP91C219 device runs the MIC2 program, with a 1 ms timer interrupt that keeps exact time; it takes the HAL's messages through Sally and answers them. With a model of the servo DSP, the tray and the sled, it closes the tray, homes the sled and trims its offsets, then stops at the focus search, as no disc is modelled yet ([the drive](N501-Drive)) |
 | Reference measurements | 🟢 thirteen probe runs on a real N501, four from disc and nine over the controller-port link, the latest with about 850 tests: see [Hardware Tests](Hardware-Tests) |
 | Board wiring | 🟢 mapped from the service manual's schematics: both SDRAMs, the ROM bus, the "Sally" bridge at `90000000`, the I2C bus, the host CPU's devices. See [the board](N501-Memory-Map#the-board) |
-| Other board chips | 🟡 EEPROM loaded, waiting for the NUON's GPIOs; NTSC screen timing; stereo output; Sally carries messages between the NUON and the host CPU ([how](N501-Memory-Map#sally-nic7)); the servo DSP is a logged stub |
+| Other board chips | 🟡 EEPROM loaded, waiting for the NUON's GPIOs; NTSC screen timing; stereo output; Sally carries messages between the NUON and the host CPU ([how](N501-Memory-Map#sally-nic7)); the servo DSP's commands and measurements are partly modelled ([the drive](N501-Drive)) |
 
 Ground truth comes from a real DVD-N501 running test discs built with the NUON SDK ([nuon-probe](https://github.com/jim-edwards/nuon-probe)): their results become MAME's reference for timing and behaviour.
