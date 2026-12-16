@@ -336,8 +336,48 @@ The NUON asks for sectors with Sally command `05`, giving a sector number and a 
 - on each top-of-sector and transfer-complete interrupt it sends the next one the same way;
 - when `70` or more sectors are descrambled and not yet sent (the program works this out from `88`/`89` and `84`/`85`), it stops buffering (`FCE136`), jumps back a track and waits in state `05` for room, so the pickup holds its place.
 
-In MAME the program does all this. The data never reaches the NUON, which asks again about 4 s later.
+Each sector goes to the NUON's coded data interface ([below](#the-nuons-coded-data-interface)) as 2064 bytes: the 12-byte header (ID, IEC, CPR_MAI), the data, and the EDC (register `19` = `05`). The S5L1454 marks the first byte with `TOS` and sends while the NUON holds `DATREQ`.
+
+In MAME the program does all this, and the NUON reads the control data and then the disc's UDF file system. With the Interactive Sampler it gives up after about a minute with "This disc cannot be played". See [the coded data interface](#the-nuons-coded-data-interface) for where that stands.
 
 ### Reading a CD
 
 For a CD, state `03` reads the TOC from subcode Q instead: the program copies each good frame to `1506`-`150F` (the same 10 bytes Sally's request `43` sends to the NUON) and sets `1248` bit 5. Track `00` with ADR 1 is the lead-in's TOC; ADR 5 the multisession pointers.
+
+## The NUON's coded data interface
+
+On the NUON side the sectors arrive at the Aries' coded data interface (CDI), Communication Bus unit `4A` (74). It packs the bytes into 16-byte packets, most significant byte first, and sends them to one MPE. VM Labs' architecture manual documents it, including a section meant for DVD drives that picks out the sectors wanted. The HAL drives it with the packet's info byte:
+
+| Info | First long | What it does | |
+|---|---|---|---|
+| `80` | – | reads the configuration back, answered with info `80` | 🟢 |
+| `90` | the configuration | writes it. The HAL waits for an answer before going on, so MAME answers as for `80` | 🟢 write, 🟡 answer |
+| `A0` | register (bits 0-15), bit 31 set for a write | reads or writes one of the DVD section's registers; the second long is the value | 🟢 |
+| `C0` | – | aligns the stream to a long | 🟢 |
+| `E0` | – | flushes what is left over | 🟢 |
+
+The configuration's fields: bit 0 a soft reset, bit 1 enable, bits 2-4 the stream type, bits 5-11 the MPE to send to, the rest the pins' polarities and modes. The HAL writes `03BBC025` at start-up and before each read, then `03BBC065` (reset, to MPE 3), `03BBC024` and `03BBC026`: a program stream, parallel, synchronous, to MPE 1, enabled. 🟢
+
+The DVD section's registers, as the HAL sets them for a read (`807708CE`-`80770B5E`, called from `8076D7A0`):
+
+| Register | Name | HAL writes | Meaning | |
+|---|---|---|---|---|
+| `0` | sector | the first sector, e.g. `2F200` | the ID to wait for | 🟢 |
+| `1`, `2` | key in | `0`, `0` | CSS keys | 🟢 |
+| `3` | command | `2` | read sectors (`1` halts) | 🟢 |
+| `4` | control | `1`, `0`, then `4` (or `24`) | bit 0 resets the CSS logic, bit 2 reads on past the first sector, bit 3 passes every sector unfiltered, bit 5 turns descrambling off, bit 7 drops each sector's 12-byte header | 🟢 |
+| `8` | post filter | `4` | bytes after the first 2060 to pass on: the EDC | 🟢 |
+| `9` | full margin | – | how close to full the FIFO gets before the request line drops | 🟢 |
+
+So the CDI waits for the sector whose ID matches, then passes it and each one after it whole, 2064 bytes. In a program stream each packet's info byte is `00`, or `2n` when byte n of it starts a sector.
+
+MPE 1 takes the packets. Its receive interrupt (in the code it runs during a read, at `20300412`) handles packets from `4A`:
+
+- a packet with info bit 5 set must start a sector: its first long's sector number must be the one expected (`20100EC0`), which then goes up by one. A start arriving part way through a sector is an error;
+- the bytes of each sector are counted (`20100F9C`) up to `810` (2064);
+- each whole sector is stored, if there is room for 9 more blocks of 256 bytes in its buffer (`20100210`). If not, it stops the read with state 7 (`20100FB8`), and the HAL asks for the rest again later;
+- the read is done when the sector after the last one wanted (`20100EC4`) starts to arrive.
+
+MPE 1 tells MPE 3 about each sector it stores. Packets from MPE 0 add to the buffer's free space, so MPE 0 seems to be what empties it. 🟡
+
+In MAME the HAL's first read wants `2F200`-`2F20F`. MPE 1 stores 8 sectors, finds its buffer full, and stops. From then on each read stores only one more sector before the buffer is full again, and each new read costs a seek of about 86 ms. The buffer is not being emptied as fast as it should be; that is the next thing to look at. MAME's CDI FIFO holds 64 bytes, a guess; CSS is not emulated.
