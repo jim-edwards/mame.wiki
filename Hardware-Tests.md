@@ -210,7 +210,7 @@ Discs 1.8 to 1.10 wrote blocks with pixel DMA and found where every pixel landed
 | 4-bit | x1 | x2 | x3 ^ x4 ^ y1 ^ y2 | x3 | y0 | y1 | y2 | x5, ... then y3, ... |
 
 - **Tiles:** each is 128 bytes: 4 × 8 pixels of 32 bits, 8 × 8 of 16 bits, 16 × 8 of 8 bits or 32 × 8 of 4 bits. They run across the map, then down in rows of 8 lines: tile = (y >> 3) × tiles per row + tile x, at any width (24 and 360 checked). For a 16-pixel-wide 32-bit map that is h6 = x2, h7 = x3, h8 = y3.
-- **Tiles per row are counted mod 128.** A 32-bit map 720 pixels wide (180 tiles) put row 8 at 52 tiles; a 16-bit map 720 wide (90 tiles) is laid out in full. So a 32-bit map can be at most 508 pixels wide.
+- **Tiles per row are counted mod 128.** A 32-bit map 720 pixels wide (180 tiles) put row 8 at 52 tiles; a 16-bit map 720 wide (90 tiles) is laid out in full. So a 32-bit map can be at most 508 pixels wide. With the cluster bit, it is the clusters in a row that are counted: the player's start-up screen is a 32-bit cluster map 720 pixels wide (90 clusters), and it only comes out whole that way. The probe's 720-wide cluster test covers one row of clusters, so this is from the firmware, not measured yet.
 - **Half order:** for 32-bit pixels, h0 = x0: an odd x stores the pixel with its 16-bit halves swapped.
 - **Cluster bit:** clusters of 2 × 2 tiles, 512 bytes, 8 pixels by 16 rows. For 32-bit pixels, h6 = x2 ^ y3 and h7 = y3 inside the cluster; then x3, ... (clusters across) and y4, ... (down). Checked on maps 16, 32 and 720 wide.
 - **Vertical transfers (V):** they take the pixels in MPE memory in columns, and lay them out in SDRAM as a horizontal transfer does.

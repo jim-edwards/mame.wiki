@@ -106,7 +106,7 @@ MPE 0's data ROM holds lookup tables: reciprocal at `+0000`, sine at `+0200`, re
 
 ![N501 flash layout](images/n501-flash.svg)
 
-The NUON boots from the 2 MB AT49BV1614 flash on its ROM bus. That bus is 8 bits wide and multiplexed: three 74VHC574 latches (NIC8-10) catch address bits A0-A7, A8-A15 and A16-A20 off the data lines, one per latch strobe. A21-A23 go nowhere, so the flash repeats every 2 MB across the bus's 16 MB. The flash is in byte mode and its write enable is wired, which is how the update disc reprograms it. This layout is from the firmware update release (BIOS 1.3.52); the `ver1.2` dump in MAME's set is an older release whose layout may differ.
+The NUON boots from the 2 MB AT49BV1614 flash on its ROM bus. That bus is 8 bits wide and multiplexed: three 74VHC574 latches (NIC8-10) catch address bits A0-A7, A8-A15 and A16-A20 off the data lines, one per latch strobe. A21-A23 go nowhere, so the flash repeats every 2 MB across the bus's 16 MB. The flash is in byte mode and its write enable is wired, which is how the update disc reprograms it. This layout is from the firmware update release (BIOS 1.3.52, MAME's `n501u`); the `ver1.2` dump in MAME's `n501` set is an older release (BIOS 1.03.42, HAL 1.03.45) with the same directory but different contents throughout.
 
 ```mermaid
 flowchart LR
