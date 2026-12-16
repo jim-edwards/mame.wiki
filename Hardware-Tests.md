@@ -28,6 +28,7 @@ Runs so far:
 | 2026-12-15 | 1.11 (link) | All 854 results. One replacement pointer for the whole data cache; dirty bits; 8- and 4-bit pixel maps |
 | 2026-12-15 | 1.12 (link, mirror tests only) | A Main Bus load above 8 MB never finishes; MPE 0 stuck until power-off |
 | 2026-12-15 | 1.13 (link, DMA tests only) | DMA time to the tick: a fixed cost plus about a tick a long, with jumps that depend on more than the length |
+| 2026-12-15 | 1.13 (link) | All 916 results. A cache miss costs the same at any SDRAM distance; DMA times move between runs |
 
 ## The MPE pipeline
 
@@ -308,6 +309,8 @@ From MPE 0, ticks per load: each load is an `ld_s` and an `add` that steps the a
 
 Every load at stride 32 or more misses: about 50 ticks on the Main Bus and 76 on the System Bus, against 2 for a hit. At stride 4 one load in eight misses, so a block is 32 bytes. Local data RAM takes the plain two ticks at every stride.
 
+Disc 1.13 cycled loads over four lines from 2 KB to 1 MB apart, so every load missed: 49.5 to 53 ticks on the Main Bus and 75.6 to 77 on the System Bus, with no pattern in the distance. So a miss does not pay extra for opening another SDRAM row. The same sweep varies by up to 5% between runs.
+
 ### DMA 🟢
 
 Ticks per linear transfer, started and waited for from MPE 1 or 2. The length field counts longs:
@@ -328,7 +331,11 @@ Disc 1.13 timed single transfers to the tick, by sampling `mdmactl` or `odmactl`
 | Other Bus read | 59.4 | 46.6 | 83.0 | 100.3 | 165.3 | 262.6 | 484.8 |
 | Other Bus write | 51.0 | 47.5 | 60.4 | 106.1 | 157.4 | 257.0 | 477.1 |
 
-Short transfers cost a fixed amount and about a tick a long more, but the time jumps between some lengths (Main Bus reads from 79 to 136 ticks between 48 and 64 longs) and some longer transfers finish before shorter ones. Something besides the length counts: where the transfer falls in SDRAM's pages, or the video unit's own fetches. 🟡
+Short transfers cost a fixed amount and about a tick a long more, but the time jumps between some lengths (Main Bus reads from 79 to 136 ticks between 48 and 64 longs) and some longer transfers finish before shorter ones.
+
+The full 1.13 run repeated these. Most lengths came out within a few ticks, but the jumps moved: a 127-long Main Bus read took 254 ticks in the first run and 125 in the second, and a 127-long write 204 and 297. So the jumps are not a function of length or address. Something else on the bus holds transfers up at times, such as the video unit's fetches or the BIOS's own MPEs. The back-to-back tests above also move by up to 11.5% between runs. The Other Bus is close to a straight line, about 45 ticks plus 1.73 a long.
+
+Back to back, a transfer costs about 2 ticks a long on either bus, against 1.0 to 1.7 for one alone, so the bus stays busy for a while after the MPE sees a transfer done.
 
 ### DMA with two MPEs 🟢
 
@@ -379,14 +386,14 @@ The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump 
 
 ## The MAME bench
 
-nuon-probe's `mame-bench` command runs the link build's tests on the MPEs of MAME's `n501` machine, the way the probe runs them on the player, and compares every value with run 12. A timed test is compared by the cycles per packet it works out from its counter stamps, within 2%, not by the raw stamps, which depend on when it ran. What one test leaves for the next (`cc_at_start`, a vector element `ld_p` does not write) is set aside.
+nuon-probe's `mame-bench` command runs the link build's tests on the MPEs of MAME's `n501` machine, the way the probe runs them on the player, and compares every value with run 12. A timed test is compared by the cycles per packet it works out from its counter stamps, within 2%, not by the raw stamps, which depend on when it ran. DMA tests are compared within 12%, since the player's own DMA times vary that much between runs. What one test leaves for the next (`cc_at_start`, a vector element `ld_p` does not write) is set aside.
 
-Latest full run, 15 December 2026, against `nuon-dev` with every instruction, the Communication Bus with the video counters on it, Main Bus, Other Bus and pixel DMA, MPE 0's data and instruction caches, interrupts, and the Communication Bus's timing, with the MPEs run in step and the tests that need a partner MPE included: 850 tests compared, in 4.5 seconds. Dumps are checked by CRC; cache tests start from the tags and way pointer the player recorded when it began them.
+Latest full run, 15 December 2026, against `nuon-dev` with every instruction, the Communication Bus with the video counters on it, Main Bus, Other Bus and pixel DMA, MPE 0's data and instruction caches, interrupts, the Communication Bus's timing and DMA timing, with the MPEs run in step and the tests that need a partner MPE included: 850 tests compared, in 4.5 seconds. Dumps are checked by CRC; cache tests start from the tags and way pointer the player recorded when it began them.
 
 | | Tests |
 |---|---|
-| Every value matches the player | 791 |
-| Values differ | 58 |
+| Every value matches the player | 814 |
+| Values differ | 35 |
 | No timing figures | 1 |
 
 | Group | Match | Left over, and why |
@@ -396,7 +403,7 @@ Latest full run, 15 December 2026, against `nuon-dev` with every instruction, th
 | T2 instructions | 216 of 216 | |
 | T3 hazards | 306 of 306 | |
 | T4 memory | 118 of 139 | SDRAM timing past a fixed miss cost (long strides, `replace_*`), and `trace_*`, which record raw counter stamps |
-| T5 DMA | 0 of 25 | DMA timing (MAME completes a command at once) |
+| T5 DMA | 23 of 25 | 16-long Main Bus reads and writes, where the player's times are not linear in length |
 | T6 Communication Bus | 8 of 8 | |
 | T7 interrupts | 3 of 3 | |
 | T8 results and flags | 81 of 81 | |
@@ -406,7 +413,7 @@ Every data cache tag test matches, and with the manual's search rule (a tick per
 
 All 46 pixel DMA and pixel map tests match, so MAME lays pixel maps out exactly as the player does.
 
-DMA timing needs better measurements: each T5 test polls `mdmactl` in a 6-tick loop, so a fixed latency gives times in steps of 6, while the player's averages fall between them; the best linear fit still misses by 3 to 9%, and Main Bus writes are not linear in length.
+In MAME a DMA transfer takes a fixed time plus a time per long, by bus and direction, fitted to disc 1.13's single transfers. After that the bus stays busy for 13 ticks and part of a tick per long more, fitted to T5's back-to-back transfers. The Main Bus is shared by all the MPEs; each MPE's Other Bus transfers wait only for its own. Against run 15 (disc 1.13, 916 tests), 852 match. The single-transfer tests that differ are the lengths where the player jumped.
 
 Every result and flag, and every instruction timing the probe measures, matches: one tick per packet, two more for a taken branch in the `nop` form, load and multiply results a tick late, and the port conflict that halts the MPE. The 58 loads past the end of local memory fault with the same `excepsrc` and `pcexec`.
 
