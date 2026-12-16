@@ -157,6 +157,10 @@ Status bits (register 8, read): bits 0-2 must all be clear before the HAL starts
 
 With Sally answering nothing, the HAL sends its start-up messages (commands `06`, `09`, `05`, `0D` with counts of 1 and 4, and a two-part message whose first byte is `C`), polls register 8 about 400 times for each, and carries on. Which link (drive or front panel) a message goes to, and the replies, come next: from the TMP91C219 program's side of serial channel 0.
 
+## Controller ports
+
+The two controller ports are part of the miscellaneous IO unit (`$45`, registers `200`-`203` and `210`-`213`, as VM Labs' manual describes). The HAL loads the port it is not talking to with `01400000`, then writes the command to the other, so both ports clock a word out together; it sets commSend with the target MPE 3, and takes each answer from a Communication Bus packet whose first long is the controller number, 1 or 2 (the HAL ignores a packet whose number is 0). Null answers are not sent on. The device side follows the Polyface protocol as the joypad-os adapters answer it on an N501: the BIOS's broadcast commands (alive, magic, probe, brand, request), then commands by ID (configuration, switches, a state handshake of `A` then `Q`, analog channels). With no device the BIOS boots straight on; with a device whose answers it does not accept, it waits at start-up.
+
 ## Gaps to map next
 
 Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe](https://github.com/jim-edwards/nuon-probe), the test disc for the N501.
