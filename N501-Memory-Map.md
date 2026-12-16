@@ -19,7 +19,7 @@ Three processors share the work:
 - **TMP91C219F** (MIC1): a TLCS-900 microcontroller with its own 256 KB flash. It runs the drive through the KS1454 servo DSP (SIC1) and the KS1462 RF amplifier (RIC1).
 - **uPD780232** (FIC1, on the jack board): the front panel. It drives the VFD, reads the keys and the IR remote, sets up the audio DAC, and holds the reset line (MRST) for the whole board.
 
-They talk through **NIC7**, a KS999F that the schematics call "Sally". It sits on the NUON's System Bus at `90000000` and turns register accesses into two clocked serial links, one to each microcontroller, each with a send and a receive request line. Its registers and the messages on those links are not known yet.
+They talk through **NIC7**, a KS999F that the schematics call "Sally". It sits on the NUON's System Bus at `90000000` and turns register accesses into two clocked serial links, one to each microcontroller, each with a send and a receive request line. How the HAL and the host CPU use it is [below](#sally-nic7); the front controller's side is not known.
 
 ### How the NUON is wired
 
@@ -49,7 +49,7 @@ They talk through **NIC7**, a KS999F that the schematics call "Sally". It sits o
 | MM1540A | analogue video driver | nothing to emulate | – |
 | TMP91C219F (MIC1) | host CPU | `TMP91C219`, written for this from Toshiba's data sheet: ports, interrupts, micro DMA, timers, serial channel, A/D converter, watchdog. Runs the MIC2 program | 🟢 |
 | uPD78F0233 (FIC1) | front panel, remote, VFD, reset | a uPD78053 stands in; its flash is not dumped. The schematic names the part uPD780232 | 🔴 |
-| KS999F (NIC7) "Sally" | NUON to microcontroller bridge | a stub at `90000000` that logs what the NUON does | ⚪ |
+| KS999F (NIC7) "Sally" | NUON to microcontroller bridge | in the driver: carries messages to the host CPU and its answers back; messages to the front controller complete without going anywhere | 🟡 |
 | KS1454 (SIC1) | servo DSP, disc data | a stub at `400000` on the host that logs register writes | ⚪ |
 | KS1462 (RIC1) | RF amplifier | not emulated | ⚪ |
 
@@ -132,7 +132,7 @@ The windows above are the ones the MIC2 program sets up in its first few instruc
 
 - **CS3** selects the KS1454 DSP's host port (`DSPCS`), with the DSP's `WAIT` on the CPU's WAIT pin. The DSP's `DAB` input picks its index or data register, which is why the program uses `500000` (index) and `500001` (data). Running MIC2 in MAME with a stub there, it writes registers `A8` and `BE` and polls `D9`, waiting for a status the stub never gives.
 - **CS2** selects the MIC2 flash, read only: its program pin is tied high.
-- **Serial channel 0** (P80-P82) is the link to Sally. The CPU raises `SRQ0` on P71 to send and gets `RRQ0` on INT1 when Sally has something for it.
+- **Serial channel 0** (P80-P82) is the link to Sally, in I/O interface mode. The CPU drives the clock for every byte, both ways, by switching SCLK0 to an output. It raises `SRQ0` on P71 when it has an answer to send, and Sally pulses `RRQ0` (INT1 on P70, rising edge) to start a transfer. See [below](#sally-nic7).
 - **P83-P85** shift settings into the RF amplifier (`RFDATA`, `STB`, `RFCLK`).
 - **AN0-AN3** read the DSP's `SENSE`, `SLOCK`, `MIRR` and the RF level.
 - **Reset** comes from the front controller (`MRST`).
@@ -140,22 +140,32 @@ The windows above are the ones the MIC2 program sets up in its first few instruc
 
 The program also disables the watchdog, sets the clock gear to full speed (20 MHz), and ticks a 1 ms timer interrupt whose handler keeps a decimal clock in RAM at `001238`-`00123F`. In MAME that clock stays exactly in step with emulated time.
 
-## Sally (NIC7), as the HAL drives it
+## Sally (NIC7)
 
-The HAL reaches Sally with single-long DMA on the Other Bus (`odmacptr`), never with loads or stores, so its registers are longs 4 bytes apart from `90000000`, with the data in bits 16-23. All of the HAL's Sally code sits in one driver (`8076EA34`-`8076FAB0` in HAL 1.3.52). What it does, as far as the code and a boot in MAME show:
+Nothing documents Sally. This is what the HAL 1.3.52 driver (`8076EA34`-`8076FB60`) and the MIC2 program do with it, and the model in MAME follows it: with it, the HAL's messages reach the MIC2 program and its answers come back.
 
-| Register | Address | HAL use |
+The HAL reaches Sally with single-long DMA on the Other Bus (`odmacptr`), never with loads or stores, so its registers are longs 4 bytes apart from `90000000`, with the data in bits 16-23:
+
+| Register | Address | Use |
 |---|---|---|
-| 0-4 | `90000000`-`90000010` | message bytes, out and back |
-| 5 | `90000014` | out: the message's byte count less one, with bit 3 set (`08` for one byte, `0B` for four); back: read for a message from the other side |
-| 6 | `90000018` | out: the message's first byte, a command; back: read with register 5 |
-| 7 | `9000001C` | written 0 before some messages |
-| 8 | `90000020` | control and status: written `10` then `00` around each message, `07` at start-up and `06` after an error; read for status |
-| 9-13 | `90000024`-`90000034` | five more bytes of a message back (the HAL reads up to ten) |
+| 0-4 | `90000000`-`90000010` | the bytes of a message, sent from register 4 down; the bytes of an answer, received from register 0 up |
+| 5 | `90000014` | bits 0-2: the length of a message to the host CPU; bit 3 set: the message goes to the front controller instead (the HAL writes the length less one, with bit 3) |
+| 6 | `90000018` | the command byte of a message to the front controller; read back with register 5 when the front controller sends one |
+| 7 | `9000001C` | bit 0: the host's answer to this message will be 10 bytes, not 5 (the HAL sets it for command `43`) |
+| 8 | `90000020` | written: bit 4 resets both links, bits 0-3 clear the status bits written as 1 (`07` at start-up, `06` after a message goes, `01` after an answer is read). Read: bit 0, an answer from the host has arrived; bits 1 and 2, a message has gone (the HAL takes either; which link sets which is not known); bit 3, the front controller has sent a message |
+| 9-13 | `90000024`-`90000034` | bytes 5 to 9 of a 10-byte answer |
 
-Status bits (register 8, read): bits 0-2 must all be clear before the HAL starts; bit 0 says a reply has arrived (the HAL then reads as many bytes as it asked for, from register 13 down to 0); bits 1 and 2 report a failed exchange; bit 3 says the other side has sent a message of its own, whose command and count are in registers 6 and 5.
+The driver keeps a queue of requests, each a buffer, a length, a link and flags, and runs it from a timer on MPE 3. A request to the host that wants an answer is two queued parts: send the command (one byte), then wait for the answer (5 or 10 bytes). After a message the HAL waits for status bit 1 or 2, 5 ms for the front controller and 1 s for the host, then resets Sally (`10`, then `00`) and goes on. After an answer it reads it from register 4 (or 13) down to 0 and writes `01`.
 
-With Sally answering nothing, the HAL sends its start-up messages (commands `06`, `09`, `05`, `0D` with counts of 1 and 4, and a two-part message whose first byte is `C`), polls register 8 about 400 times for each, and carries on. Which link (drive or front panel) a message goes to, and the replies, come next: from the TMP91C219 program's side of serial channel 0.
+The MIC2 program's side (`FD1A44`-`FD20A4`, called from INT1 and from its 1 ms timer):
+
+- **A message from the NUON:** on `RRQ0` the program clocks in one byte, the command, and then as many data bytes as the command takes, all in the one interrupt. It accepts `00`-`0C` (data bytes: `0 0 0 0 1 4 0 0 0 3 3 3 3`) and the requests `40`-`43`. Anything else is dropped.
+- **An answer:** `40` asks for the status, `42` for a TOC entry (picked with `41`) and `43` for 10 bytes of disc information. Within 1 ms the program raises `SRQ0`. On the next `RRQ0` it clocks the whole answer out, then clocks one more byte in, which it ignores.
+- **The status:** byte 0 is the drive's state, one of bits 0-3 for its last command's result plus flags above. Byte 1 holds more flags. Bytes 2-4 come from a value at `001264` in its RAM, perhaps a position. The HAL tests bit 6 of byte 0 and bit 7 of byte 1.
+
+In MAME, with the servo DSP still a stub, the status is all zeros, and the HAL asks for it again about three times a second. Before Sally answered, it asked once a second, after each request timed out.
+
+The front controller's messages, as the HAL sends them at start-up: commands `06`, `09`, `05`, `0D`, `04`, `03`, `00` and `08`, most with one data byte, `05` and `0D` with four. Its program (in the uPD78F0233's internal flash) is not dumped, so MAME only completes them.
 
 ## Controller ports
 
@@ -169,7 +179,7 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 |---|---|---|---|---|
 | 1 | NUON instruction ROM (`20200000`): size and contents | Nothing boots without it | Dumped by DMA on discs 1.3 and 1.4: 128 bytes on MPE 0, nothing on MPEs 1 and 2. See [the boot loader](Hardware-Tests#mpe-0s-instruction-rom-the-boot-loader). Still open: what sets the `mpectl` bits the loader tests | 🟡 nearly |
 | 2 | MPE 0 data ROM (`20000000`) | Audio decoding and BIOS math use its tables | Dumped on disc 1.2, by load and again by DMA on 1.3: 16 KB, CRC32 `2faf1c47`. See [the data ROM](Hardware-Tests#mpe-0s-data-rom) | 🟢 answered |
-| 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Discs 1.2 and 1.3 tried a DMA of 64 KB from `90000000` (512 copies of the 32 registers, data on D16-23). The DMA never finished and raised no exception, so the read needs another route: find how the HAL reaches Sally. Then disassemble the HAL's drive and front panel calls, and put a logic analyser on the serial links. The A23 half (`90800000`) is for a later disc | 🟡 the HAL's side mapped ([above](#sally-nic7-as-the-hal-drives-it)); the host CPU's side next |
+| 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Discs 1.2 and 1.3 tried a DMA of 64 KB from `90000000` (512 copies of the 32 registers, data on D16-23). The DMA never finished and raised no exception, so the read needs another route: find how the HAL reaches Sally. Then disassemble the HAL's drive and front panel calls, and put a logic analyser on the serial links. The A23 half (`90800000`) is for a later disc | 🟡 the host link mapped from the HAL and the MIC2 program and emulated ([above](#sally-nic7)); the front controller's side needs its program or the analyser |
 | 4 | KS1454 DSP's registers | Running the drive in MAME | Disassemble MIC2's DSP routines; the DSP's data sheet if one turns up | 📝 desk work |
 | 5 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | The instruction ROM repeats through `20207FFF`. Loads past the data ROM (16 KB), the tag RAMs (1 KB) and the data and instruction RAMs (8 KB on MPE 0, 4 KB on the others) fault with `excepsrc` bit 7; nothing else repeats (disc 1.10). See [faults and hangs](Hardware-Tests#faults-and-hangs-) | 🟢 answered |
 | 6 | Whether each SDRAM mirrors above its 8 MB | Code that strays past the end | Main Bus: an MPE 0 load 8 MB above a marker in SDRAM never finished and raised nothing; MPE 0 stayed stuck until power-off (probe 1.12). So no mirror, and no bus error either. System Bus: not measured, as MPE 0 was stuck | 🟡 Main Bus answered |
