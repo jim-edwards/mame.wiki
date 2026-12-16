@@ -16,7 +16,7 @@ The NUON chip's own map comes from VM Labs' *NUON architecture manual* (revision
 Three processors share the work:
 
 - **NUON** (NIC1, Aries 2.1): runs the BIOS, Samsung's player application, the MPEG/AC-3 decoder (VM Labs' Presentation Engine), the menus and NUON games. It drives video, audio and the controller ports, and takes the disc's data straight from the DSP.
-- **TMP91C219F** (MIC1): a TLCS-900 microcontroller with its own 256 KB flash. It runs the drive through the KS1454 servo DSP (SIC1) and the KS1462 RF amplifier (RIC1).
+- **TMP91C219F** (MIC1): a TLCS-900 microcontroller with its own 256 KB flash. It runs the drive through the S5L1454 servo DSP (SIC1) and the KS1462 RF amplifier (RIC1).
 - **uPD780232** (FIC1, on the jack board): the front panel. It drives the VFD, reads the keys and the IR remote, sets up the audio DAC, and holds the reset line (MRST) for the whole board.
 
 They talk through **NIC7**, a KS999F that the schematics call "Sally". It sits on the NUON's System Bus at `90000000` and turns register accesses into two clocked serial links, one to each microcontroller, each with a send and a receive request line. How the HAL and the host CPU use it is [below](#sally-nic7); the front controller's side is not known.
@@ -50,7 +50,7 @@ They talk through **NIC7**, a KS999F that the schematics call "Sally". It sits o
 | TMP91C219F (MIC1) | host CPU | `TMP91C219`, written for this from Toshiba's data sheet: ports, interrupts, micro DMA, timers, serial channel, A/D converter, watchdog. Runs the MIC2 program | 🟢 |
 | uPD78F0233 (FIC1) | front panel, remote, VFD, reset | a uPD78053 stands in; its flash is not dumped. The schematic names the part uPD780232 | 🔴 |
 | KS999F (NIC7) "Sally" | NUON to microcontroller bridge | in the driver: carries messages to the host CPU and its answers back; messages to the front controller complete without going anywhere | 🟡 |
-| KS1454 (SIC1) | servo DSP, disc data | in the driver: the servo's command memory and a model of what it measures, enough for the MIC2 program's start-up and calibration ([the drive](N501-Drive#ks1454-servo-dsp-sic1)). The disc data side is not started | 🟡 |
+| S5L1454 (SIC1) | servo DSP, disc data | in the driver: the servo's command memory and a model of what it measures, enough for the MIC2 program's start-up and calibration ([the drive](N501-Drive#s5l1454-servo-dsp-sic1)); the data processor's registers and buffer, filled from a DVD image ([the data processor](N501-Drive#the-data-processor)). Its sectors don't reach the NUON yet | 🟡 |
 | KS1462 (RIC1) | RF amplifier | its serial registers are kept for the servo model ([the drive](N501-Drive#ks1462-rf-amplifier-ric1)) | 🟡 |
 
 ## NUON address space
@@ -130,7 +130,7 @@ The TMP91C219F's BOOT pin is tied high (Multi-Chip Mode), so it starts from the 
 
 The windows above are the ones the MIC2 program sets up in its first few instructions (MSAR, MAMR and BnCS at `0000C2`-`0000CF`); the schematic says what sits in them:
 
-- **CS3** selects the KS1454 DSP's host port (`DSPCS`), with the DSP's `WAIT` on the CPU's WAIT pin. The DSP's `DAB` input picks its index or data register, which is why the program uses `500000` (index) and `500001` (data). Its registers and servo commands are on [the drive page](N501-Drive#ks1454-servo-dsp-sic1).
+- **CS3** selects the S5L1454 DSP's host port (`DSPCS`), with the DSP's `WAIT` on the CPU's WAIT pin. The DSP's `DAB` input picks its index or data register, which is why the program uses `500000` (index) and `500001` (data). Its registers and servo commands are on [the drive page](N501-Drive#s5l1454-servo-dsp-sic1).
 - **CS2** selects the MIC2 flash, read only: its program pin is tied high.
 - **Serial channel 0** (P80-P82) is the link to Sally, in I/O interface mode. The CPU drives the clock for every byte, both ways, by switching SCLK0 to an output. It raises `SRQ0` on P71 when it has an answer to send, and Sally pulses `RRQ0` (INT1 on P70, rising edge) to start a transfer. See [below](#sally-nic7).
 - **P83-P85** shift settings into the RF amplifier (`RFDATA`, `STB`, `RFCLK`).
@@ -181,11 +181,11 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 | 1 | NUON instruction ROM (`20200000`): size and contents | Nothing boots without it | Dumped by DMA on discs 1.3 and 1.4: 128 bytes on MPE 0, nothing on MPEs 1 and 2. See [the boot loader](Hardware-Tests#mpe-0s-instruction-rom-the-boot-loader). Still open: what sets the `mpectl` bits the loader tests | 🟡 nearly |
 | 2 | MPE 0 data ROM (`20000000`) | Audio decoding and BIOS math use its tables | Dumped on disc 1.2, by load and again by DMA on 1.3: 16 KB, CRC32 `2faf1c47`. See [the data ROM](Hardware-Tests#mpe-0s-data-rom) | 🟢 answered |
 | 3 | Sally's registers and the messages on its links | Everything the player does with the drive, tray and front panel | Discs 1.2 and 1.3 tried a DMA of 64 KB from `90000000` (512 copies of the 32 registers, data on D16-23). The DMA never finished and raised no exception, so the read needs another route: find how the HAL reaches Sally. Then disassemble the HAL's drive and front panel calls, and put a logic analyser on the serial links. The A23 half (`90800000`) is for a later disc | 🟡 the host link mapped from the HAL and the MIC2 program and emulated ([above](#sally-nic7)); the front controller's side needs its program or the analyser |
-| 4 | KS1454 DSP's registers | Running the drive in MAME | Disassemble MIC2's DSP routines; the DSP's data sheet if one turns up (Samsung's S5L1454A data sheet exists, but the sites that list it would not serve it) | 🟡 the host port, the servo commands the start-up uses, and the servo memory mapped ([the drive](N501-Drive)); the data processor's byte registers not yet |
+| 4 | S5L1454 DSP's registers | Running the drive in MAME | Samsung's S5L1454A data sheet documents the data processor's registers, the buffer and the servo commands; the MIC2 program's disassembly shows how they are used | 🟢 answered ([the drive](N501-Drive)); what the servo measures is still modelled from the program's expectations |
 | 5 | How the rest of each 1 MB local window decodes | Wrong mirrors break code that relies on them | The instruction ROM repeats through `20207FFF`. Loads past the data ROM (16 KB), the tag RAMs (1 KB) and the data and instruction RAMs (8 KB on MPE 0, 4 KB on the others) fault with `excepsrc` bit 7; nothing else repeats (disc 1.10). See [faults and hangs](Hardware-Tests#faults-and-hangs-) | 🟢 answered |
 | 6 | Whether each SDRAM mirrors above its 8 MB | Code that strays past the end | Main Bus: an MPE 0 load 8 MB above a marker in SDRAM never finished and raised nothing; MPE 0 stayed stuck until power-off (probe 1.12). So no mirror, and no bus error either. System Bus: not measured, as MPE 0 was stuck | 🟡 Main Bus answered |
 | 7 | Other Bus IO (`FFF00000`) | Unknown registers the BIOS may touch | Searched the whole flash (boot, BIOS, HAL, presentation engine and overlays, player program) for 32-bit immediates there: only masks and negative constants, none used as an address. Nothing the player runs touches it, so nothing for an emulator to provide; not read, as a read may hang the player | 🟢 not used |
-| 8 | What the disc data interface's extra lines do (`TOS`, `SEL_CDI`, `DTER`, `CA_REQ`, `CAS_DATA`, through Sally) | Feeding sectors to the NUON | HAL disassembly | 📝 desk work |
+| 8 | The NUON's coded data interface, and what the disc data interface's extra lines do (`TOS`, `SEL_CDI`, `DTER`, `CA_REQ`, `CAS_DATA`, through Sally) | Feeding sectors to the NUON: the S5L1454 side is modelled, sending 2064-byte sectors (ID, IEC, CPR_MAI, data, EDC) on `SDT0-7` | HAL disassembly | 📝 next |
 | 9 | uPD78F0233 internal flash | Front panel and remote | Needs a dump from a real chip | 🔴 hardware |
 | – | Where the EEPROM sits | | NUON GPIO 2 and 3 (I2C), address `A0`, with the video encoder | 🟢 schematic |
 | – | Which SDRAM is on which bus | | NIC12 on the Main Bus, NIC2 on the System Bus, both 16-bit | 🟢 schematic |

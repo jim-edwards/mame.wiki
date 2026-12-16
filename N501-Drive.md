@@ -1,6 +1,13 @@
-How the DVD-N501's drive works, as the MAME model needs it: the host CPU's connections to the deck, the KS1454 servo DSP, the KS1462 RF amplifier, and what the MIC2 program does with them.
+How the DVD-N501's drive works, as the MAME model needs it: the host CPU's connections to the deck, the S5L1454 servo DSP and data processor, the KS1462 RF amplifier, and what the MIC2 program does with them.
 
-None of these chips' registers are documented anywhere we have found. Samsung's 161-page S5L1454A data sheet exists, but none of the sites that list it would serve it. Everything here comes from three places: the service manual's servo schematic (page 9-3), disassembly of the MIC2 program (`dvd-n501_xaa_ver1.2.mic2`, loaded at `FC0000`), and running that program in MAME and watching what it does. Addresses in the MIC2 program are given as `FCxxxx`; RAM variables are 4-digit addresses (`1540`).
+The sources are:
+
+- the service manual's servo schematic (page 9-3);
+- Samsung's S5L1454A data sheet (161 pages), which documents the S5L1454's registers and servo commands. Where it settles something, the entry is marked 🟢;
+- disassembly of the MIC2 program (`dvd-n501_xaa_ver1.2.mic2`, loaded at `FC0000`);
+- running that program in MAME and watching what it does.
+
+Nothing has been found on the KS1462. Addresses in the MIC2 program are given as `FCxxxx`; RAM variables are 4-digit addresses (`1540`).
 
 | | Meaning |
 |---|---|
@@ -68,9 +75,9 @@ A DVD turns about two and a half times as fast as a CD at the same radius, so it
 
 Then it waits for `SLOCK`. In MAME the spindle is at speed as soon as command `38` is `0100` or more: FG pulses every 2 ms (312 ticks) for a DVD or 5.12 ms (800 ticks) for a CD, `SENSE` is low and `SLOCK` high.
 
-## KS1454 servo DSP (SIC1)
+## S5L1454 servo DSP (SIC1)
 
-The S5L1454A (`KS1454X` on the schematic) is a 160-pin servo controller and CD/DVD data processor with its own DRAM (SIC2, 256K × 16). From the schematic:
+The S5L1454A (`KS1454X` on the schematic) is a 160-pin chip with two halves: a digital servo for focus, tracking, sled and spindle, and a CD/DVD data processor. The data processor demodulates and corrects what the pickup reads, keeps sectors in its own DRAM (SIC2, 256K × 16 = 4 Mbit) and sends them on. From the schematic:
 
 - **Host port:** `MDAT0-7` on the host's data bus, `MWRB`, `MRDB`, `CSB` (from CS3), `DAB` (from A0), `WAIT` to the host's WAIT, `IRQ`, `RSTB`.
 - **Servo:** `FOD`, `TRD`, `SLD`, `SPD` (focus, tracking, sled and spindle drives to the KA3017), `FE`, `TE`, `ENV`, `RFI`, `MIRR`, `FOKB`, `DFCT`, `SENSE`, `FG`.
@@ -83,50 +90,56 @@ The host sees two registers: an index at even addresses (`500000`) and data at o
 
 | Index | Size | Use | |
 |---|---|---|---|
-| `00`-`9F` | byte | the data processor's registers ([below](#the-data-processor)) | 🟡 |
+| `00`-`9F` | byte | the data processor's registers ([below](#the-data-processor)) | 🟢 |
 | `A0`-`BF` | 4 bytes | servo commands `00`-`1F`. Written high byte first: two bytes of data, then two zeros | 🟢 |
-| `C0`-`FF` | 4 bytes | servo commands `20`-`5F`: filter coefficients, mostly near `7FFF` or `8000`, written in groups of eight when the disc type changes | 🟡 |
-| `D9` | 2 bytes, read | the servo memory word at the address set by command `1E`, high byte first. Commands never use `D9` (no command `39` is ever written) | 🟢 |
-| `D4`-`DF` (some) | 4 bytes | also written as full 32-bit values (`FC2407`), e.g. `DF` = `4340F440` or `4342F440` depending on P87 | 🟡 |
+| `C0`-`FF` | 4 bytes | servo commands `20`-`5F`: mostly filter coefficients, written in groups of eight when the disc type changes. Bit 15 of a coefficient's data is a read/write flag | 🟢 |
+| `D9` | 2 bytes, read | the servo memory word at the address set by command `1E`, high byte first (`SRDcmd`) | 🟢 |
+| `D4`-`DF` (some) | 4 bytes | also written as full 32-bit values (`FC2407`), e.g. `DF`, the data PLL's set-up, = `4340F440` or `4342F440` depending on P87 | 🟢 |
 
 The program sends a command with `FC217A`, which waits for [the ready line](#the-ready-line) first, or with `FC226B`, which does not (used for `00` `8000` only). Once the servo has timed out, `FC217A` drops every command but `00`. 🟢
 
 ### Servo commands
 
-| Command | Data seen | Use | |
-|---|---|---|---|
-| `00` | `8000`, `C000` | `8000` without waiting for ready, between sled moves, after the focus search and whenever the program gives up on a disc; `C000` as a disc start begins. In MAME `8000` turns command `02` off | 🔴 |
-| `01` | `B800`, `F900` | focus sweeps: the program samples `RFO` straight after each ([below](#focus-search-and-disc-type)) | 🟡 |
-| `02` | `E000`, `6000` | focus servo on (`6000` for a DVD); the program then waits for P13 to go low | 🟡 |
-| `05` | `2064`, `201D`, `A001`, ... | a track jump: bits 0-7 the number of tracks, at most 100; `2000` outwards, `A000` inwards. The program waits for the ready line, then for `SLOCK` | 🟡 |
-| `03` | `B600` | sent as the disc comes up to speed, and again after the focus balance search; probably tracking on | 🔴 |
-| `04` | `6000`, `4000`, `0000` | sled drive: `6000` in, `4000` out, `0000` stop | 🟡 |
-| `08` | `0900`, `0D00` | the mode. After a reset the program writes it and waits until it reads back from servo address `1000`, as the low byte. `0900` for a DVD, `0D00` for a CD (`1254` bit 5 set) | 🟢 |
-| `09`-`0F`, `1A`, `1B` | many | set-up values written at every servo start (`FC1E75`) and when the disc type changes. Command `0C`, `0D`, `0E` and `0F` are each written several times running with different data, so they are probably an indexed table | 🔴 |
-| `11` | `2000`, `A000` | starts a measurement: `2000` for servo address `1083`, `A000` for `1085`. The program then waits for the ready line | 🟡 |
-| `13`, `14`, `15` | `C000`, `0000`, `0000` | during the calibrations at the end of spin-up | 🔴 |
-| `17` | `C861` (as the long `C861200C`) | written once per disc start | 🔴 |
-| `18` | `0100`, `0300` | the value in `125C`, shifted up: `0100` after the servo set-up, `0300` after a disc type's coefficients are loaded and after a set-up that timed out | 🔴 |
-| `1C` | `0503`, `0603`, ... | the focus actuator's position during the focus search: bits 4-15 from `12AE`, inverted when `124C` bit 3 is set; the low nibble is always 3 | 🟡 |
-| `1E` | an address | sets the servo memory address for `1F` and for reads at `D9` | 🟢 |
-| `1F` | a value | writes the servo memory word at that address | 🟢 |
-| `20`-`5F` | coefficients | eight-word groups: `20`-`27`, `28`-`2F`, `40`-`47`, `48`-`4F` (each starting `8000`), `30`-`3E`, `50`-`5F` | 🟡 |
-| `33` | `045B`, `0A79`, ... | a coefficient the program also changes during calibration | 🔴 |
-| `38` | `0600`, `0800`-`4000` | spindle drive ([spindle](#spindle)) | 🟡 |
+Each command takes 16 bits of data. Commands `00`-`06` act on the servo straight away and stop a repeated jump; the rest set it up. The names are the data sheet's.
+
+| Command | Name | Data seen | What it does | |
+|---|---|---|---|---|
+| `00` | STP | `8000`, `C000` | stop. Bit 15 stops the servo, bit 14 also aborts a jump or an automatic adjustment; bits 13 and 12 are a power-save mode and the laser. The program sends `8000` without waiting for ready, between sled moves, after the focus search and whenever it gives up on a disc; `C000` as a disc start begins. In MAME `8000` turns focus off | 🟢 |
+| `01` | DDT | `B800`, `F900` | a focus search: the actuator sweeps (bit 14 down, bit 15 manual mode) and the servo keeps the S-curve's peak at servo address `001B`, and flags for the disc (present, dual layer, CD-like) at bank 1 word `0A`. The program samples `RFO` straight after each ([below](#focus-search-and-disc-type)) | 🟢 |
+| `02` | FON | `6000`, `E000` | focus on: pulls the lens in to the layer in bit 15 (`6000` layer 0); bit 13, set as the program sends it, stops the servo pulling in again by itself after a drop-out. The program then waits for P13 to go low | 🟢 |
+| `03` | TON | `3600`, `B600` | tracking on, bit 15 again the layer. Sent as the disc comes up to speed and after the focus balance search | 🟢 |
+| `04` | SLD | `6000`, `4000`, `0000` | sled: bits 14-13 `11` moves it back (inwards), `10` forwards, `00` stops it; bit 15 would home it by itself | 🟢 |
+| `05` | JMP | `2064`, `201D`, `A001`, ... | a jump: bit 15 backwards (inwards), bits 14-13 the kind (`01` a tracking jump, `10` a sled move of 8 tracks a count, `11` repeated jumps at a rate in bits 12-10), bits 0-9 the count. The program jumps at most 100 tracks at a time, then waits for the ready line and for `SLOCK` | 🟢 |
+| `06`-`0F` | CDS, EME, HDW, INI, MSC, SPD, TMS, OKS, AJK, LES | many | set-up, written at every servo start (`FC1E75`) and when the disc type changes. `0A` and `0C`-`0F` carry a selector in the low 4 bits and 12 bits of value above it, which is why each is written several times running | 🟢 |
+| `08` | HDW | `0900`, `0D00` | the hardware set-up, the first command after a reset: bit 8 a 33.9 MHz crystal, bit 11 the pickup type, bit 10 lets focus go free after a defect instead of holding (set in `0D00`, for a CD), bit 14 whether the sled stops at the limit switch or when FG stops. After a reset the program waits until it reads back from servo address `1000`, as the low byte | 🟢 |
+| `11` | OFA | `2000`, `A000` | measures the focus offset (`2000`) or the tracking offset (`A000`, bit 15), into servo addresses `1083` and `1085`; bit 13 is the way to move the lens. The program then waits for the ready line | 🟢 |
+| `12`-`15` | FBA, TBA, FGA, TGA | `13` `C000`, `14` and `15` `0000` | automatic focus balance, tracking balance, focus gain and tracking gain adjustments. The program sends the last three at the end of spin-up; it does the focus balance itself ([servo memory](#servo-memory)) | 🟢 |
+| `17` | EFMC | `C861` (as the long `C861200C`) | the RF slicer and equaliser | 🟢 |
+| `18` | FcS | `0100`, `0300` | the value in `125C`, shifted up: `0100` after the servo set-up, `0300` after a disc type's coefficients are loaded and after a set-up that timed out | 🔴 |
+| `1A`, `1B` | FLG, SNSC | `0011`, `0000` | flags, and what the `SENSE` pin shows | 🟢 |
+| `1C` | DPRW | `0503`, `0603`, ... | writes a drive output directly: the low 4 bits pick it and the 12 bits above are the value. Output 3 is the spindle drive, so the program is driving the spindle by hand ([below](#focus-search-and-disc-type)). Other values read the A/D converter, the status or the track counter | 🟢 |
+| `1E` | RamR | an address | sets the servo memory address for `1F` and for reads at `D9` ([servo memory](#servo-memory)) | 🟢 |
+| `1F` | RamW | a value | writes the servo memory word there; the address then steps on | 🟢 |
+| `20`-`33` | Fxk | | focus filter coefficients | 🟢 |
+| `34`-`38` | SPKx | `38`: `0600`, `0800`-`4000` | spindle filter coefficients. The program raises `38` during spin-up ([spindle](#spindle)), and MAME takes `0100` or more as the spindle turning | 🟢 name, 🟡 use |
+| `3A`-`3E` | SLKx | | sled filter coefficients | 🟢 |
+| `3F` | PLL | `4340F440`, `4342F440` | the data PLL | 🟢 |
+| `40`-`4F`, `51`-`53` | Txk, TLk | | tracking filter coefficients | 🟢 |
+| `54`-`5F` | MNI, ASKx, EVA, TTKx, FTG, AVk, xGkx | | monitor output, anti-shock, gains | 🟢 |
 
 ### Servo memory
 
-Commands `1E` and `1F` write words into what looks like two areas, `0000`-`01FF` (gains and limits: `004A` = `FFFD`, `0062` = `7FFF`, ...) and `1000`-`10FF` (the servo's working values). The program reads back:
+The servo keeps its working values in 1024 words of SRAM, in two banks of two 256-word pages. Command `1E`'s data addresses it: bit 12 the bank, bit 8 the page, bits 0-7 the word (bit 15 instead steps on from the last address). So the program's `0000`-`01FF` is bank 0 (gains and limits: `004A` = `FFFD`, `0062` = `7FFF`, ...) and `1000`-`11FF` bank 1. The program reads back:
 
 | Address | What the program does with it | |
 |---|---|---|
 | `1000` | low byte: the mode last set with command `08` | 🟢 |
-| `1083` | after command `11` `2000`: a signed offset, averaged over four readings. The program trims RF amplifier register 5 until it changes sign | 🟡 |
-| `1085` | after `11` `A000`: the same, trimmed with RF register 4 | 🟡 |
+| `1083` | the focus offset, after command `11` `2000`: signed, averaged over four readings. The program trims RF amplifier register 5 until it changes sign | 🟢 |
+| `1085` | the tracking offset, after `11` `A000`, trimmed with RF register 4 | 🟢 |
 | `1008` | written: a gain, lowered by `1000` each time the readings of `1083` spread too far | 🟡 |
 | `1088` | written and read back: the focus balance. Spin-up steps it until the average of three readings of `10D7` is within `0100` of a target: `12B2` (the result of the `1083` trim) with bit 15 flipped, less `0C00` for a CD with P87 high | 🟡 |
 | `10D7` | read during that search, bit 15 flipped. In MAME it follows `1088`, so the search converges in one step | 🟡 |
-| `001B` | read once the disc type is settled, kept in `12B6` | 🔴 |
+| `001B` | the focus S-curve's peak from the last focus search (command `01`), kept in `12B6` | 🟢 |
 | `00A9`, `00B9` (`0129`, `0139` for a CD) | read during play into `12A8`/`1298` and `12AA`/`129A` | 🔴 |
 | `1093`, `1099`, `10E7` | read during play: signed values, with the same sign-bit flip as `1083` | 🔴 |
 
@@ -170,13 +183,14 @@ flowchart TD
     U --> V["1540 = 02: spin up (38) until<br/>the FG period is in its window,<br/>wait for SLOCK, tracking (03)"]
     V --> B["Focus balance search<br/>(1088 against 10D7)"]
     B --> D["1540 = 03 (CD): read the TOC<br/>1540 = 04 (DVD): seek to the lead-in,<br/>read the control data"]
+    D --> Y["1540 = 05: ready, holding its place;<br/>04 again to seek for the NUON"]
 ```
 
-The disc type is in `1254`: it starts at `C3` (meaning not known yet); the others are `43` (a DVD), `23` (a CD) and `33` (a CD with `1310` bit 7, perhaps a low-reflectivity one). When the focus sweeps find a different type from the one the servo was set up for, the program sets the servo up again for it and starts over. Bit 5 is set for the CD types: it picks mode `0D00`, servo addresses `0129` instead of `00A9`, the slower spindle window and CD values elsewhere. `C3` and `43` both lack bit 5, so `C3` is a DVD of some kind too. An earlier version of this page had DVD and CD the wrong way round; the spindle speeds settled it. The focus search's reference point depends on the type (`FC4D1D`: `05` for `43`, `16` for `C3`, `27` for `23`, `38` otherwise).
+The disc type is in `1254`: it starts at `C3` (a two-layer DVD, as reading the control data shows); the others are `43` (a one-layer DVD), `23` (a CD) and `33` (a CD with `1310` bit 7, perhaps a low-reflectivity one). When the focus sweeps find a different type from the one the servo was set up for, the program sets the servo up again for it and starts over. Bit 5 is set for the CD types: it picks mode `0D00`, servo addresses `0129` instead of `00A9`, the slower spindle window and CD values elsewhere. An earlier version of this page had DVD and CD the wrong way round; the spindle speeds settled it. The focus search's reference point depends on the type (`FC4D1D`: `05` for `43`, `16` for `C3`, `27` for `23`, `38` otherwise).
 
 ### Focus search and disc type
 
-Sub-state `1E` (`FC3AA3`) reads the resting RF level (A/D channel 3, `RFO`) and fills a table at `1312` with it, sets `12AE` to `0500`, writes DSP byte register `16` = `C8`, and ramps the focus actuator: every millisecond it adds `0100` to `12AE` and sends it with command `1C`. For 500 ms it counts pulses on the INT5 line: the interrupt (`FC2BA2`) restarts timer B0 on each edge and counts a pulse when the time since the last one is over `2F` ticks. It stops early after three pulses, and writes register `16` = `C0`. Then it sends command `01` `B800` and samples (`FC3F1F`), sends `01` `F900` and samples again, and works out the disc type (`FC42B0`, `FC40AF`) into `128C`; zero means no disc.
+Sub-state `1E` (`FC3AA3`) first checks that something turns. It reads the resting RF level (A/D channel 3, `RFO`) and fills a table at `1312` with it, then sets the data processor's spindle control (register `16`) to `C8`, a kick. It sets `12AE` to `0500` and every millisecond adds `0100` and writes it to the spindle drive with command `1C`. For up to 500 ms it counts the spindle's FG pulses on INT5: the interrupt (`FC2BA2`) restarts timer B0 on each edge and counts a pulse when the time since the last one is over `2F` ticks. It stops after three pulses and sets register `16` back to `C0` (stop). Then it runs the focus search: command `01` `B800` and a sampling pass (`FC3F1F`), `01` `F900` and another, and it works out the disc type (`FC42B0`, `FC40AF`) into `128C`; zero means no disc.
 
 Each sampling pass reads `RFO` up to 12,500 times, smoothing each reading with the one before, and waits for it to rise `50` (of 1023) above the resting level. From there it keeps 149 samples in the table at `1312`. The type, with P87 high:
 
@@ -184,11 +198,11 @@ Each sampling pass reads `RFO` up to 12,500 times, smoothing each reading with t
 - otherwise, no more than 10 samples are `8F` above rest: no disc;
 - `166A` set (by the first pass, on a peak shaped a certain way): CD (`23`);
 - more than `37` samples above `2BC`, or more than 100 samples `8F` above rest: CD (`23`), else DVD (`43`). So a CD's peak is the broader and higher one;
-- before those tests, a peak of one particular shape gives `C3`, the type the program starts with; what disc that is, is not known yet.
+- before those tests, a peak of one particular shape gives `C3`, a two-layer DVD.
 
 `FC40AF` then sets `1310` bit 7 when fewer than 4 samples are `12C` above rest and more than 5 are `5A` above it.
 
-The program samples about every 31 µs. In MAME `RFO` sits at `100` and reads `260` from 5 to 6.5 ms after each sweep command, about 48 samples: the program takes that for a DVD.
+The program samples about every 31 µs. In MAME `RFO` sits at `100` and, when a disc image is loaded, reads `260` from 5 to 6.5 ms after each sweep command, about 48 samples: the program takes that for a DVD. With no image it stays at `100`, and the program reports no disc (`1254` = `00`, status `04 80`).
 
 ### Status
 
@@ -211,26 +225,85 @@ The status the host sends to the NUON (Sally request `40`, [see Sally](N501-Memo
 | 1 | 1 | ready, and `1240` not zero |
 | 1 | 0 | ready, and a CD |
 
-In MAME the NUON sees `08 80` while the drive comes up: tray closed, no disc yet.
+Bytes 2-4 are a sector number, high byte first: where the pickup is. 🟡
+
+In MAME the NUON sees `08 80` while the drive comes up (tray closed, no disc yet), `08 A0` while it seeks to the control data, then `04 82` and the sector (`02 F2 7D`) once the disc is ready.
 
 ## The data processor
 
-The byte registers at `00`-`9F` belong to the S5L1454's data processor: sector headers, CD subcode, the buffer in its DRAM (SIC2, 512 KB) and the output to the NUON. What the MIC2 program does with them so far:
+The byte registers `00`-`9F` belong to the S5L1454's data processor. It demodulates what the pickup reads, finds each sector's ID, corrects the data a whole ECC block (16 sectors) at a time, descrambles it, and sends it to the NUON's coded data interface. Its sectors live in the DRAM (SIC2, 4 Mbit = 512 KB). The data sheet documents all of the registers; the tables give the ones the MIC2 program uses, with the values it writes for a DVD.
+
+Registers the host writes:
+
+| Register | Use | Program writes | |
+|---|---|---|---|
+| `0A` | interrupt enables for `4A`, bit for bit | `F8` (or `80`, `98`) | 🟢 |
+| `0B` | interrupt enables for `4B` | `00` | 🟢 |
+| `0C` | bits 2-4: one ID interrupt per 1, 2, 4, 8 or 16 sectors; bit 0: reading `4A`/`4B` clears them | `01` | 🟢 |
+| `0D` | bit 7 low resets the decoder; bits 3-4 the DRAM size (`00` = 4 Mbit); bits 0-2 the disc type (`100` DVD, `000` CD-DA, `001` Video CD, `010` CD-ROM) | `00`, then `84` | 🟢 |
+| `0E`, `0F` | sync detection and the data PLL | `6C`, `F0` | 🟢 |
+| `11` | bit 7 descrambling on; bit 6 cancels a transfer; bits 0-3 the sync window. The program sets and clears bit 1 (open the window, so a new sync is caught quickly) around every jump | `0C`/`0E`, `8C`/`8E`, `4C`, `CC` | 🟢 |
+| `12` | bit 7 lets sectors into the buffer; bit 6 starts a transfer to the NUON; bit 5 lets error correction run; bit 4 skips a block that will not correct; bits 1-3 the correction (`010` = PI, PO, PI); bit 0 starts a block copy | `04`, `84`, `A4`, `E4`, `24`, `64`, `44` | 🟢 |
+| `13`-`16` | the CLV spindle control. `16` bits 0-3 pick its mode: `0000` stop, `1000` kick (full speed up), `1010` brake, `0110` automatic CLV, `1001` CAV | `16` = `C0`, `C8`, `C6` | 🟢 |
+| `19` | the transfer: bit 2 a byte every 240 ns (else 480); bit 0 2064-byte sectors (the ID, IEC and CPR_MAI, 2048 bytes of data and the EDC) instead of 2048 | `05` | 🟢 |
+| `1A`-`1F` | CD speed, mute and error correction | | 🟢 |
+| `20`-`22`, `23` | a DRAM address (21 bits, `20` high) and a byte to write there; the address steps on after each byte (`FD0B61`) | | 🟢 |
+| `30`/`31` | the [unit](#the-buffer) buffering starts at | `0000` | 🟢 |
+| `32`/`33` | the unit error correction starts at | `0000` | 🟢 |
+| `34`/`35` | the unit the transfer starts at | | 🟢 |
+| `36`/`37`, `38`/`39` | the fill levels for the over and under interrupts | `0010`, `0090` | 🟢 |
+| `3A`/`3B` | how many sectors to send (`FFFF` for no end) | `FFFF`, then `0001` | 🟢 |
+| `3C` | how many ECC blocks of the DRAM to keep for the host | `00` | 🟢 |
+| `3D`/`3E`, `40`/`41` | the source and target units of a block copy | | 🟢 |
+| `42`/`43` | the unit descrambling starts at | `0000` | 🟢 |
+| `44`-`46` | test bits; `45` bit 3 sets the pointers' reset values; `46` the transfer handshake's polarities (`00`: active low, data on the strobe's rising edge) | `00`, `08`, `00` | 🟢 |
+
+Registers the host reads:
 
 | Register | Use | |
 |---|---|---|
-| `0A`-`1F`, `44`-`46` | set-up, written at each disc start (`FCD8A1`-`FCDABB` for one type, `FCD570`-`FCD6D1` for another); `0D` is written `00` then `80` first, like a reset. `11` is written `0E` then `0C` often during reading, `12` = `04`, `16` = `C0`/`C6`/`C8` as the spindle and focus change | 🔴 |
-| `20`-`22`, `23` | a buffer address (`20` high byte) and a byte to write there (`FD0B61`) | 🟡 |
-| `4A`, `4B` | why DSPIRQ fired. `4A` bit 7: a DVD sector ID has been read; bits 3-6 start other handlers. `4B` bit 7: a CD subcode Q frame has been read; bit 6 clears `12EC` bit 0. The program reads both at the start of each interrupt; in MAME reading clears them | 🟡 |
-| `4C` | the ID's status: bit 7 an error, after which the ID is ignored. For a CD's Q, bit 0 set means a bad frame | 🟡 |
-| `50`-`59` | a CD's subcode Q: control and ADR, track, index, the relative and absolute times in BCD | 🟡 |
-| `60`-`63` | a DVD's sector ID: `60` bit 0 (the layer), then the sector number, high byte first | 🟡 |
-| `70`-`72`, `73` | a buffer address (`70` high byte) and the byte there; reading `73` steps the address on, so the program reads several bytes running (`FD0B13`, `FCD4D5`) | 🟡 |
-| `80`-`8B` | the buffer's counters and pointers, read at every DVD sector ID. `88`-`89` read `03FF` when the buffer holds nothing useful | 🔴 |
+| `4A` | why DSPIRQ fired: bit 7 a sector ID has been read, 6 the sector just descrambled is a DSI (navigation) pack, 5 a sector's transfer is starting, 4 the transfer is complete, 3 an ECC block is corrected, 2 nothing left to send, 1 and 0 the buffer is over or under its fill levels | 🟢 |
+| `4B` | bit 7 a CD subcode Q frame has been read, bit 6 a block copy is done | 🟢 |
+| `4C` | errors: bit 7 the ID, 6 the DSI pack's EDC, 5 the last two IDs were in sequence, 3 the ECC block did not correct, 2 the sector being sent fails its EDC, 0 the subcode Q fails its CRC | 🟢 |
+| `4D`, `4E` | sync status; `4E` bit 6 the spindle is locked | 🟢 |
+| `50`-`59` | a CD's subcode Q: control and ADR, track, index, the relative and absolute times in BCD, the CRC | 🟢 |
+| `60`-`63` | the ID of the sector being read: `60` the sector information (bit 0 the layer, bits 2-3 the zone: data, lead-in or lead-out), then the sector number, high byte first | 🟢 |
+| `64`-`67` | the ID of the sector being sent | 🟢 |
+| `70`-`72`, `73` | a DRAM address (`70` high) and the byte there; reading `73` steps the address on, so the program reads several bytes running (`FD0B13`, `FCD4D5`) | 🟢 |
+| `80`/`81` | the last unit written | 🟢 |
+| `82`/`83` | the first unit of the last corrected ECC block | 🟢 |
+| `84`/`85` | the last unit sent | 🟢 |
+| `86`/`87` | the unit holding the last DSI pack | 🟢 |
+| `88`/`89` | the last unit descrambled | 🟢 |
+| `8A`/`8B` | how many sectors are descrambled and not yet sent | 🟢 |
+| `94`-`97` | the ID of the last corrected block's first sector | 🟢 |
+| `9C`-`9F` | the ID of the last DSI pack | 🟢 |
 
-DSPIRQ reaches INT0 (P56), set up on a falling edge: the vector at `FFFF28` goes to `FC0187`, which calls `FCDAC0` when `1240` is `80` (reading a DVD) and `FCCEF1` otherwise (a CD's subcode).
+DSPIRQ reaches INT0 (P56), set up on a falling edge. The data processor holds it low while any bit of `4A` or `4B` is set and enabled in `0A` or `0B`; reading them clears them. The vector at `FFFF28` goes to `FC0187`, which calls `FCDAC0` when `1240` is `80` (reading a DVD) and `FCCEF1` otherwise (a CD's subcode). `FCDAC0` reads `4A` and `4B` and handles each bit: bit 7 at `FCDC91` (reads `4C`, `60`-`63` and `80`-`8B`), bit 3 at `FCDB7F` (reads `4C`, `94`-`97`, `82`/`83`), bit 5 at `FCDEF5` (reads `64`-`67`).
 
-The buffer holds 2 KB sectors: the program forms an address as block × `800` plus an offset (`FD0BFA`), and reads some bytes of its own at `7E006` and `7E00B` (block `FC`).
+### The buffer
+
+The buffer is counted in sector units: bits 8-9 are a bank of 4 Mbit (the player has one), bits 4-7 an ECC block (0-12), bits 0-3 a sector in it. With one bank the units run `000`-`0CF` and wrap round, 208 sectors. `3FF` means none yet; the transfer's pointer starts at `1FF`. The DRAM holds, for unit n:
+
+| Address | What | |
+|---|---|---|
+| n × `800` | the 2048 bytes of data | 🟢 |
+| `68000` + n × `80` | its PI parity | 🟢 |
+| `70000` + n × `100` | its PO parity | 🟢 |
+| `7E000` + n × `20` | its ID (4 bytes), IEC (2), CPR_MAI (6) and, at `+10`, EDC (4) | 🟢 |
+
+Sectors go through four steps, each with a start unit the host sets and an end unit it can read:
+
+1. **Buffering** (`12` bit 7): each sector as it is read goes to the next unit from `30`/`31`; `80`/`81` is the last one.
+2. **Error correction** (`12` bit 5): once a block's 16 sectors are in, it is corrected and `4A` bit 3 fires, with the block's first unit in `82`/`83` and its first ID in `94`-`97`.
+3. **Descrambling** (`11` bit 7): `88`/`89` follows the last unit done.
+4. **Transfer** (`12` bit 6): the sectors from `34`/`35` go out, as many as `3A`/`3B` says, with `4A` bit 5 as each starts and bit 4 at the end.
+
+Setting a step's start unit resets its end unit to none.
+
+The program forms a data address as unit × `800` plus an offset (`FD0BFA`). At `FD0E96` it reads bytes 0 and 5 of unit 2's CPR_MAI (`7E046`, `7E04B`), the disc's copy protection information, into `158C` and `158E`.
+
+In MAME the buffer fills from a DVD image (a CHD) at 1x, one sector each 1/676 s while the disc turns and focus is on. Writing starts at the sector whose place in its ECC block matches the start unit's, error correction and descrambling are instant, and transfers take 500 µs a sector. The data is already corrected and descrambled in the image, so nothing is done to it. The sectors sent go nowhere yet: they should reach the NUON's coded data interface (`SDT0-7`, `STROBE`, `DATREQ`, `DATACK`, `TOS`).
 
 ### Finding where the pickup is
 
@@ -238,10 +311,33 @@ For a DVD, each sector ID goes into `119A`; after three IDs running (`11EA`, `11
 
 To reach a target sector (`12FC`), state `04` compares it with `1264` and jumps tracks with servo command `05`, 100 at a time and then fewer. It stops when it is short of the target by little enough (`FCAE1C`: the gap × 10 against `1262` × `126E`) and lets the disc turn up to it, then sets `1248` bit 2.
 
-In MAME a DVD's sectors pass at 676 a second (1x), each with a DSPIRQ, `4A` bit 7 and its number in `60`-`63`. A jump moves the sector number by the tracks jumped times the sectors in a turn at that radius: the data zone starts at sector `30000` at 24 mm, the track pitch is 0.74 µm, and a sector is 5.15 mm of track. The pickup starts at sector `2D000`, in the lead-in.
+The ID interrupt also watches for the sector before the one wanted (`12F8`, with `119E` counting on from the last good ID). When it comes round and buffering is armed (`12F4` bit 0), the program sets the start units and turns buffering on (`FCE836`), so the first sector wanted is the first one in.
+
+In MAME a DVD's sectors pass at 676 a second (1x). A jump moves the sector number by the tracks jumped times the sectors in a turn at that radius: the data zone starts at sector `30000` at 24 mm, the track pitch is 0.74 µm, and a sector is 5.15 mm of track. The pickup starts at sector `2D000`, in the lead-in.
 
 ### Reading the control data
 
-The first target is sector `2F1EF`, just before the lead-in's control data zone at `2F200`. When it gets there (sub-state `3C`, `FCA39A`), the program reads the first bytes of the physical format information from the buffer: byte 0 (book type and version) into `QIZH`, byte 2 (layers and track path) into `1306`, and two 3-byte sector numbers: the data area's last sector (bytes 9-11) into `1308`, and the last sector of layer 0 (bytes 13-15) into `130C`. From these it picks the disc type again, or when the buffer holds nothing yet it starts buffering: `FCEDFE` with start `2F200`, end `2F240`, mode `9`. Its set-up of the buffering (`FCF053`, `FCF089`, `FCF0A9`) is the next thing to map; until the buffer is modelled, the program keeps reading the disc from there.
+The first target is sector `2F1EF`, just before the lead-in's control data zone at `2F200`. That zone repeats one 16-sector block: the physical format information, the disc manufacturing information, and 14 reserved sectors. Sub-state `3C` (`FCA39A`) starts buffering there: `FCEDFE` with start `2F200`, end `2F240`, mode `9` (into the buffer, not to the NUON). When `88`/`89` shows the whole block descrambled (`1302`: the number of sectors asked for, less one), it reads from the start of the physical format information:
+
+- byte 0 (book type and version) into `QIZH`;
+- byte 2 (layers, track path, layer type) into `1306`;
+- the data area's last sector (bytes 9-11) into `1308`;
+- the last sector of layer 0 (bytes 13-15) into `130C`.
+
+If the number of layers disagrees with the disc type (`43` for one layer, `C3` for two), it swaps the type and starts the disc again (`FCB378`). Otherwise the disc is ready (`1236` bit 0) and the program goes to state `05`.
+
+A disc image holds only the data zone, from sector `30000`. MAME makes up the physical format information from the image's size: a single-layer DVD-ROM, version 1, 120 mm, the data zone from `30000` to the last sector of the image. The other sectors of the lead-in read as zeros.
+
+### Reading for the NUON
+
+The NUON asks for sectors with Sally command `05`, giving a sector number and a mode. Its first request is mode `5` from `2F200`, the control data again. The program seeks there (state `04`) and starts buffering as above, then:
+
+- at `FCF244` it sets `3A`/`3B` to one sector and `34`/`35` to its unit, and sets and clears `12` bit 6 to send it;
+- on each top-of-sector and transfer-complete interrupt it sends the next one the same way;
+- when `70` or more sectors are descrambled and not yet sent (the program works this out from `88`/`89` and `84`/`85`), it stops buffering (`FCE136`), jumps back a track and waits in state `05` for room, so the pickup holds its place.
+
+In MAME the program does all this. The data never reaches the NUON, which asks again about 4 s later.
+
+### Reading a CD
 
 For a CD, state `03` reads the TOC from subcode Q instead: the program copies each good frame to `1506`-`150F` (the same 10 bytes Sally's request `43` sends to the NUON) and sets `1248` bit 5. Track `00` with ADR 1 is the lead-in's TOC; ADR 5 the multisession pointers.
