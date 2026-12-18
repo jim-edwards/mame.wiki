@@ -390,7 +390,7 @@ MAME's CDI FIFO holds 64 bytes, a guess; CSS is not emulated.
 
 ![Tempest 3000's title, booted from its disc image in MAME](images/n501u-tempest-title.png) ![Its attract demo](images/n501u-tempest-demo.png)
 
-With a DVD image as a CHD (`chdman createdvd -hs 2048`) on `-cdrom`, `n501u` boots Tempest 3000 through the drive, the HAL and the BIOS: the Samsung screen, the NUON logo at about 35 s, then the game's title and attract demo at about 75 s. No warning screen appears. The Interactive Sampler asks whether to play in enhanced mode ([below](#how-the-player-starts-a-disc)), then loads its NUON program and stops at the NUON logo: the program plays video, which needs the MPEG units.
+With a DVD image as a CHD (`chdman createdvd -hs 2048`) on `-cdrom`, `n501u` boots Tempest 3000 through the drive, the HAL and the BIOS: the Samsung screen, the NUON logo at about 35 s, then the game's title and attract demo at about 75 s. No warning screen appears. The Interactive Sampler asks whether to play in enhanced mode ([below](#how-the-player-starts-a-disc)), then loads its NUON program (by about 67 s), which shows its own "Loading" screen and plays its intro and menu through the player's [MPEG decoder](N501-Memory-Map#mpeg-video) from about 77 s.
 
 Three fixes got it there:
 

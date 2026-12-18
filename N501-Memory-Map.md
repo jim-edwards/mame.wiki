@@ -80,10 +80,12 @@ The MPEs program the rest of the chip with 128-bit packets on the Communication 
 |---|---|---|---|
 | 0-63 | MPEs (logical ids; MPE *n* is *n* at power on) | 70 (`$46`) | ROM bus interface |
 | 65 (`$41`) | Video output (VDG) | 71 (`$47`) | DMA controller |
-| 66 (`$42`) | Video input | 72 (`$48`) | External host |
+| 66 (`$42`) | Video input (answers nothing; see below) | 72 (`$48`) | External host |
 | 67 (`$43`) | Audio interface | 73 (`$49`) | BDU (MPEG bitstream decoder) |
 | 68 (`$44`) | Debug controller (watchdog, debug DMA) | 74 (`$4A`) | Coded data interface (disc data) |
 | 69 (`$45`) | Miscellaneous IO (timers, controller ports, system bus setup) | 75 (`$4B`) | Serial peripheral bus |
+
+When it starts, the NUON kernel sends unit 66 a packet of zeros, waits a few ticks and reads its receive buffer to empty it. Then it sends a request to the DMA controller and waits for the answer. If unit 66 answered like the others, its answer would arrive after the buffer was emptied, and the DMA controller's answer could never get in: MAME did this, and the Interactive Sampler stopped on the NUON logo once its program had loaded. So unit 66 takes packets and answers nothing; nothing on the N501 uses video input.
 
 ### Serial peripheral bus
 
@@ -118,7 +120,7 @@ The video output unit (`$41`) composes the picture: a border color, the main cha
 | `150` | overlay control | pixel doubling (bit 8); a 16-bit overlay's transparency (0-7) | 🟢 |
 | `200` on | color table | 256 colors, one a register: Y, Cr, Cb, transparency | 🟢 |
 
-**The DMA controller** takes four commands to a packet, one per long. With bit 31 clear, a long writes a register: with bit 30 set, one of the controller's own (number in bits 24-29); with it clear, one of a channel's (channel in bits 28-29, register in 24-27, data in 0-23). Channel 0 feeds the main channel and channel 1 the overlay. The BIOS rewrites them every field from its video interrupt. A long with bit 31 set is a command the controller answers; `78`-`7B` in bits 25-31 set or clear semaphore bits.
+**The DMA controller** takes four commands to a packet, one per long. With bit 31 clear, a long writes a register: with bit 30 set, one of the controller's own (number in bits 24-29); with it clear, one of a channel's (channel in bits 28-29, register in 24-27, data in 0-23). Channel 0 feeds the main channel and channel 1 the overlay. The BIOS rewrites them every field from its video interrupt. Longs with bits 27-30 set are commands for the motion compensation unit (see [MPEG video](#mpeg-video)). Any other long with bit 31 set asks for an answer: the NUON kernel sends `E0000000`, which MAME takes to read the controller's register `20` and answers with its value; what the kernel does with it is not known.
 
 | Channel register | What it holds | |
 |---|---|---|
@@ -174,11 +176,73 @@ The interrupt is intsrc bit 27. The software arms one of the two at a time. For 
 
 **GPIO pins** 0-15 are in the miscellaneous IO unit, eight to a register: `gpioCtrl0-1` (`020`, `021`) hold four bits a pin, the output enable, the output and the pin as read; `gpioAt0-1` (`028`, `029`) change pins atomically, four bits a pin: clear and set the enable, clear and set the output. Besides the PLL, the HAL drives GPIO 7 low before it sets up audio and toggles GPIO 9 now and then; what those do is not known yet.
 
-In MAME, Tempest 3000 plays its music from about 52 s, when its title comes up. This is a spectrogram of 20 s of its attract mode:
+In MAME, Tempest 3000 plays its music from when its title comes up, about a minute in. This is a spectrogram of 20 s of its attract mode:
 
 ![Spectrogram of Tempest 3000's attract music in MAME](images/n501u-tempest-audio-spectrum.png)
 
 Not emulated yet: the surround, centre and IEC 958 outputs, samples written over the bus, the FIFO, and audio input.
+
+### MPEG video
+
+Two MPEs and two units decode MPEG video. MPE 1 takes the stream from the coded data interface and feeds it to the **BDU** (macroblock decoding unit, `$49`) through its **VLD DMA**. MPE 2 parses the stream above the macroblock with the BDU's bit shifter and has the BDU decode each macroblock: DC terms, run/level codes, de-zigzag, inverse quantization and the IDCT. The IDCT output goes to the **MCU** (motion compensation unit), which adds it to a prediction and writes the macroblock into a frame in Main Bus SDRAM under the control of motion predictor DMA commands. The video output shows the frame in an MPEG mode. VM Labs' architecture manual documents most of this; the rest is from the N501 player's decoder.
+
+**VLD DMA** registers are in MPE 1's control register space:
+
+| Address | Name | What it holds | |
+|---|---|---|---|
+| `20501100`, `20501110` | vdmactla, vdmactlb | bit 24 active (cleared when the run is done); bits 0-19 the bytes still to go | 🟢 |
+| `20501120`, `20501130` | vdmaptra, vdmaptrb | the 16-byte vector being read, in MPE 1's memory | 🟢 |
+
+Each channel reads a run of bytes from MPE 1's memory, 16 bits at a time as the bit shifter needs them. A channel raises vdmadone (intsrc bit 12) on MPE 1 when it finishes. vdmaready (bit 13) is held while a channel is idle. The BDU reads the channels in the order they were started: the player's decoder keeps a ring of 192-byte buffers and often starts both channels together, the older buffer on the channel that has just finished. An early MAME read the other channel first, skipped a buffer and lost the picture 14 rows down.
+
+**BDU** registers are in MPE 2's control register space:
+
+| Address | Name | What it holds | |
+|---|---|---|---|
+| `20501200` | vldcmd (write) | `1` find a start code, `2` reset the DC predictors, `3` reset the bit shifter, `4` reset the BDU, `5` decode a macroblock, `6` clear the error bits | 🟢 |
+| `20501210` | vldmode | bit 0 intra_vlc_format, 2 alternate scan, 3-6 intra_dc_mult (2, 4, 8), 7 MPEG-1 | 🟢 |
+| `20501220` | vldmblock | bits 0-6 the quantiser scale (the value, not the code), 7 intra, 8 field DCT | 🟢 |
+| `20501230` | vlcbp | the coded block pattern, block 0 in bit 5 | 🟢 |
+| `20501240` | vldbits | shift the bit shifter on by 0-28 bits | 🟢 |
+| `20501250` | vldctrl | bit 0 start code detection, 1 bit shifter on | 🟢 |
+| `20501260` | reset iqValid | | 🟢 |
+| `20501300` | vldstatus | bit 7 iqValid, 1 bad DC code, 0 bad AC code | 🟢 |
+| `20501310` | vlddata | the next 28 bits of the stream | 🟢 |
+| `20501320` | vldzeros | vlddata's leading zeros, 0-15 | 🟢 |
+| `20501330`-`50` | vlddebug1-3 | the registers and state machines, for debugging | 🟡 |
+
+Two coprocessor flags in MPE 2's `cc` follow the BDU. cf0 is set while vlddata holds 28 valid bits. It is clear while the BDU has the bit shifter: while it searches for a start code, and while it decodes a macroblock, until it is done with the stream. cf1 is set when a start code has been found, and vlddata then starts with the code's value (the `00 00 01` is gone). The player's decoder polls cf0 before it reads the next macroblock header, and does not use the BDU's own interrupts (bdumbdone, bit 22, and bduerror, bit 21).
+
+The BDU's Communication Bus packets have a command in bits 0-2 of the first long. `1` and `2` fill the intra and non-intra weights from the next four packets (64 bytes, raster order). `4` fills the de-zigzag memory from the next sixteen, one 12-bit value a long, in zigzag order as the VLD writes it. `5` and `6` copy the de-zigzag memory into the intra and non-intra weights and set iqValid. `3` and `7` read them back. The player's decoder loads both matrices with `4` and `5`, then `4` and `6`, for every sequence header; the default intra matrix arriving in raster order after the copy is how the zigzag order of `4` was settled.
+
+**Motion predictor DMA** is Main Bus DMA command type 2: one vector of flags, the map's SDRAM address, X and Y. In the flags, bits 16-23 are the frame's width in macroblocks (`2D` for 720), bit 13 read (a prediction) or write (prediction plus IDCT output), bit 30 batch, and the mode bits:
+
+| Bits | Meaning | |
+|---|---|---|
+| 11 | pixel mode instead of MCU mode | ⚪ not seen |
+| 10 | the macroblock's last command | 🟢 |
+| 9 | manual length | ⚪ not seen |
+| 7-8 | passed to the MCU | ⚪ not seen |
+| 6 | 4:3 scaling on a write | ⚪ not seen |
+| 5 | average with the prediction held (bidirectional) | 🟢 |
+| 3-4 | `0` Y, `1` Cr, `3` Cb | 🟢 |
+| 0-2 | `0`-`1` 16 × 16 frame, `2`-`3` 16 × 16 field, `4`-`7` 16 × 8 field; with `6` and `7` bit 0 picks the macroblock's odd lines | 🟢 |
+
+X and Y are in half pixels, of chroma for the chroma commands; for field transfers Y counts half lines of the frame, and bit 7 of the address picks the bottom field. A frame is a map of Y, a byte a pixel, and a map of Cr, Cb pairs at half the resolution each way, both raster maps with lines of the width × 16 bytes. The first frame the Sampler decodes is at `4071C000`, with its chroma `54600` (720 × 480) after its Y. MAME takes the maps to be in raster order, not in the tiles of other pixel maps: the player itself reads frames back as raster maps for its multi-picture strobe, which comes out right.
+
+The MCU interrupts every MPE when a macroblock's IDCT is in its RAM (mcudctdone, bit 23) and after a macroblock's last command (mcumbdone, bit 24). The player's decoder uses them in turn: on mcudctdone it sends the macroblock's prediction reads as a batch, the last one marked; on mcumbdone it sends the writes. An intra macroblock has writes only, and the decoder waits for Main Bus DMA to finish instead. A frame macroblock predicted by fields is written as two 16 × 8 halves, its even lines to the top field (`6`) and its odd lines to the bottom one (`7`, with address bit 7 set).
+
+The MCU's RAM, 192 locations, is reached by commands in DMA controller packets (bits 25-31): `3C` writes two IDCT values (for software IDCT), `3D`/`3E` write a location's high and low halves, `78`/`79` test and set or clear a location's semaphore bits (its low byte), `7A`/`7B` the same for the semaphore register, and `7F` reads a location.
+
+**Showing a frame**: the video output's main channel modes 16-19 show an MPEG frame. DMA channel 0 register 0 is the Y map, register 2 the chroma map and register 8 bits 0-9 the line length in 16-byte units. Modes 16 and 17 are for progressive pictures (17 interpolates chroma), 18 and 19 for interlaced ones, whose chroma lines alternate between the fields. MAME shows the nearest chroma line for now.
+
+The Interactive Sampler's program plays its NUON intro and menu through the player's decoder in MAME, and the player's multi-picture strobe works:
+
+| Menu (90 s) | Multi-picture strobe (94 s) |
+|---|---|
+| ![The Interactive Sampler's menu, decoded in MAME](images/n501u-sampler-menu.png) | ![The player's multi-picture strobe in MAME](images/n501u-sampler-strobe.png) |
+
+Not emulated yet: chroma interpolation and MPEG-1 doubling (modes 17, 19 and 20), the MCU's pixel mode and scaling, reading the BDU's memories back, and the BDU's and MCU's timing, which are guesses. The strobe picture shows two stray 16 × 16 blocks, at the top left and the bottom right, not yet explained.
 
 ## MPE local memory
 
@@ -195,6 +259,8 @@ Every MPE sees its own memory at `20000000`, as if it were MPE 0. Other MPEs, an
 | `20400000` | `dtags` data cache tags | 1 KB | – | – | 512 B | 🟢 |
 | `20480000` | `itags` instruction cache tags | 1 KB | – | – | 512 B | 🟢 |
 | `20500000` | `ctlreg` control registers | 256 slots, one per 16 bytes, up to `20500FF0` | | | | 🟢 |
+| `20501100` | VLD DMA registers ([MPEG video](#mpeg-video)) | – | 4 registers | – | – | 🟢 |
+| `20501200` | BDU registers ([MPEG video](#mpeg-video)) | – | – | `20501200`-`205013F0` | – | 🟢 |
 
 MPE 0's data ROM holds lookup tables: reciprocal at `+0000`, sine at `+0200`, reciprocal square root at `+0604`, AC-3 tables at `+0940` and MPEG audio tables at `+2FF0`. Its instruction ROM is the boot loader. Both are on the [Hardware Tests](Hardware-Tests#local-memory-) page, with what a load past the end of each raises.
 
