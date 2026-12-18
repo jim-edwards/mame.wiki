@@ -28,4 +28,5 @@
   - [The BIOS in RAM](Hardware-Tests#the-bios-in-ram-)
   - [The MAME bench](Hardware-Tests#the-mame-bench)
   - [Where Nuance differs](Hardware-Tests#where-nuance-differs)
+- [Emulation Status](Emulation-Status)
 - [Upstream Branches](Upstream-Branches)

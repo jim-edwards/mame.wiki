@@ -7,6 +7,7 @@ This fork of [MAME](https://github.com/mamedev/mame) works on emulating the **VM
 - **[N501 Memory Map](N501-Memory-Map)**: the board, the NUON's address space, MPE local memory, the boot flash, the host CPU, and the gaps still to map.
 - **[N501 Drive](N501-Drive)**: the disc drive: the host CPU's pins to the deck, the S5L1454's servo commands and data processor (its registers, buffer and transfers), the KS1462 RF amplifier, the MIC2 program's start-up, focus search, seeking and reading, the NUON's coded data interface, and booting a disc in MAME.
 - **[Hardware Tests](Hardware-Tests)**: what a real N501 does, measured with the probe disc: pipeline latencies, the load/`mv_s` port conflict, local memory and faults, the data cache's tags and replacement, how pixel DMA lays out pixel maps, DMA costs, the BIOS in RAM.
+- **[Emulation Status](Emulation-Status)**: what is not emulated yet, in the order we plan to work on it.
 - **[Upstream Branches](Upstream-Branches)**: how the work is split into pull requests, and in what order.
 
 ## Where things stand

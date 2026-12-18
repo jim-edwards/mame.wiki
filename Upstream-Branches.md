@@ -11,50 +11,30 @@ Before a pull request, check it against MAME's [contributing guidelines](https:/
 
 ## The stack
 
-```mermaid
-gitGraph
-    commit id: "upstream master"
-    branch "nuon/01-aries2-device"
-    commit id: "cpu/nuon: Aries 2 + MPEs"
-    branch "nuon/02-n501-nuon-maps"
-    commit id: "dvd-n5xx: NUON memory map"
-    branch "nuon/03-n501-board"
-    commit id: "dvd-n5xx: EEPROM, screen, stereo"
-    branch "nuon/04-n501-host-cpu"
-    commit id: "tlcs900: TMP91C219"
-    commit id: "dvd-n5xx: TMP91C219 host CPU"
-    branch "nuon/05-n501-schematic"
-    commit id: "dvd-n5xx: maps from the schematics"
-    branch nuon-dev
-    commit id: "work in progress" type: HIGHLIGHT
-```
+Rebuilt on 18 December 2026 from `nuon-dev`: one linear series on `master`, the `fixup!` commits folded into the commits they fix. Each branch ends where the one before left off, so a branch's pull request shows only its own commits once the branches before it are merged. Every branch builds and validates on its own.
 
-| Order | Branch | Change | State |
+| Order | Branch | Commits | Change |
 |---|---|---|---|
-| 1 | [`nuon/01-aries2-device`](https://github.com/jim-edwards/mame/tree/nuon/01-aries2-device) | `cpu/nuon`: an Aries 2 chip device (Main Bus and Other Bus spaces, the MPE windows) and four MPE devices with their local memory and registers. Builds the NUON core, which was disassembler-only. No instructions execute yet. | builds for the N501 and passes validation; full build still to do |
-| 2 | [`nuon/02-n501-nuon-maps`](https://github.com/jim-edwards/mame/tree/nuon/02-n501-nuon-maps) | `samsung/dvd-n5xx.cpp`: the NUON hooked up with its SDRAM and boot flash; the memory map and the open questions in the driver header. | builds for the N501 and passes validation; full build still to do |
-| 3 | [`nuon/03-n501-board`](https://github.com/jim-edwards/mame/tree/nuon/03-n501-board) | `samsung/dvd-n5xx.cpp`: the KS24C021 as an I2C 24C02 with the dumped contents (not connected yet), CCIR 601 NTSC screen timing, stereo speakers, and a list of how each chip on the board is emulated. | builds for the N501 and passes validation; full build still to do |
-| 4 | [`nuon/04-n501-host-cpu`](https://github.com/jim-edwards/mame/tree/nuon/04-n501-host-cpu) | `cpu/tlcs900`: a TMP91C219 device, then `samsung/dvd-n5xx.cpp` using it for the host CPU, so the MIC2 program runs. | MIC2 runs and keeps time; full and `DEBUG=1` builds still to do |
-| 5 | [`nuon/05-n501-schematic`](https://github.com/jim-edwards/mame/tree/nuon/05-n501-schematic) | `samsung/dvd-n5xx.cpp`: the memory maps and board wiring from the service manual's schematics, with logged stubs for Sally and the servo DSP. | builds for the N501 and passes validation; full build still to do |
+| 1 | [`tlcs900/tmp91c219`](https://github.com/jim-edwards/mame/tree/tlcs900/tmp91c219) | 3 | `cpu/tlcs900`: the TMP91C219 device, its serial channel 0 in I/O interface mode. Needs nothing else; can go up at any time. |
+| 2 | [`imagedev/dvd-sector-count`](https://github.com/jim-edwards/mame/tree/imagedev/dvd-sector-count) | 1 | `imagedev/cdromimg`: a DVD image's sector count, for drives that need its size. Also independent of the rest. |
+| 3 | [`nuon/01-aries2-device`](https://github.com/jim-edwards/mame/tree/nuon/01-aries2-device) | 1 | `cpu/nuon`: the Aries 2 chip device (Main Bus and Other Bus) and four MPE devices with their local memory, registers, data ROM and boot loader. |
+| 4 | [`nuon/02-n501-nuon-maps`](https://github.com/jim-edwards/mame/tree/nuon/02-n501-nuon-maps) | 1 | `samsung/dvd-n5xx.cpp`: the NUON hooked up with its SDRAM and boot flash. |
+| 5 | [`nuon/03-n501-board`](https://github.com/jim-edwards/mame/tree/nuon/03-n501-board) | 1 | The serial EEPROM, NTSC screen timing, stereo output. |
+| 6 | [`nuon/04-n501-host-cpu`](https://github.com/jim-edwards/mame/tree/nuon/04-n501-host-cpu) | 1 | The TMP91C219 as the host CPU, running the MIC2 program. |
+| 7 | [`nuon/05-n501-schematic`](https://github.com/jim-edwards/mame/tree/nuon/05-n501-schematic) | 1 | The memory maps and board wiring from the service manual's schematics. |
+| 8 | [`nuon/06-mpe-execution`](https://github.com/jim-edwards/mame/tree/nuon/06-mpe-execution) | 7 | The MPEs execute: decode, run control, ALU, MEM, ECU and RCU with delay slots, MUL, pixel loads and stores, bilinear addressing. |
+| 9 | [`nuon/07-comm-bus-dma`](https://github.com/jim-edwards/mame/tree/nuon/07-comm-bus-dma) | 3 | The Communication Bus (video counters, timers), linear DMA, pixel DMA with the N501's tiles. |
+| 10 | [`nuon/08-caches-interrupts`](https://github.com/jim-edwards/mame/tree/nuon/08-caches-interrupts) | 7 | The data and instruction caches and their timing, interrupts, the MPEs in step, Communication Bus and DMA timing. |
+| 11 | [`nuon/09-n501-bios`](https://github.com/jim-edwards/mame/tree/nuon/09-n501-bios) | 8 | What the N501's BIOS needs: IO units, system timers, DMA controller and video registers, fixes, and the `n501u` set (BIOS 1.3.52). |
+| 12 | [`nuon/10-video-quickload`](https://github.com/jim-edwards/mame/tree/nuon/10-video-quickload) | 5 | The main channel and the overlay on screen, more pixel DMA, quickload of NUON programs. |
+| 13 | [`nuon/11-controllers`](https://github.com/jim-edwards/mame/tree/nuon/11-controllers) | 3 | The controller interface, the `bus/nuon_ctrl` port and a Polyface gamepad. |
+| 14 | [`nuon/12-drive`](https://github.com/jim-edwards/mame/tree/nuon/12-drive) | 11 | Sally, the S5L1454 servo and buffer, the coded data interface, batched DMA, the serial peripheral bus and the EEPROM on it: discs boot. |
+| 15 | [`nuon/13-video-audio`](https://github.com/jim-edwards/mame/tree/nuon/13-video-audio) | 3 | The video channel's pixel format, audio output, the PLL1700. |
+| 16 | [`nuon/14-mpeg-remote`](https://github.com/jim-edwards/mame/tree/nuon/14-mpeg-remote) | 4 | The video input fix, MPEG video, the remote, review fixes. |
 
-### Outside the stack
+`nuon-dev` is the working branch: `nuon/14-mpeg-remote` plus whatever is newer. New work starts there and is split into new `nuon/` branches before it goes upstream.
 
-| Branch | Change | Goes upstream |
-|---|---|---|
-| [`tlcs900/tmp91c219`](https://github.com/jim-edwards/mame/tree/tlcs900/tmp91c219) | `cpu/tlcs900`: the TMP91C219 device alone, from `master`. | Before `nuon/04`, which then only needs its driver commit. |
-
-Commits marked `fixup!` are squashed into the commit they name (`git rebase -i --autosquash`) before a branch goes upstream. `nuon-dev` holds three for `nuon/01` beyond the stack: MPE 0's data ROM and instruction ROM (the boot loader) as dumped from the player, with the mirrors seen there, and MPE 0 starting in its instruction ROM as `configa` says.
-
-### Next: MPE instruction execution
-
-The next change makes the MPEs run code. It is written on `nuon-dev` and will go up as `nuon/06-mpe-core`, in two phases. The first is on `nuon-dev` (from `cpu/nuon: Fetch and decode instructions`, through pixel and bilinear operations), and the second has started there with the Communication Bus; every instruction test matches the player, timing included.
-
-1. **What each instruction does.** Decoding every packet, the register writes that land a packet late (loads and `mul`), the port conflict that halts an MPE, then the ALU, loads and stores (with the faults past the end of local memory), branches and loop counters with their two delay slots, and the multiply unit. Run control comes first: starting and halting an MPE through `mpectl`.
-2. **How long it takes.** Cycle timing, the caches, DMA and interrupts.
-
-Each step is checked against the player. [nuon-probe](https://github.com/jim-edwards/nuon-probe) gets a bench that takes each test out of the probe program, runs it on an MPE in MAME through the Lua console, and compares every value with what the N501 returned (see [Hardware Tests](Hardware-Tests)). A step is done when its tests match.
-
-After that, each its own branch: the Communication Bus, DMA, the video output unit, then the boot path.
+MAME's rules for AI assistance apply to every pull request: its description must say AI was used, with the model and version, and must be written in the contributor's own words, as must replies to review.
 
 ## Building just the N501
 
