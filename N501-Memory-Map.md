@@ -101,7 +101,7 @@ Unit 75 (`$4B`) is an I2C master and slave on GPIO 2 (SCL) and 3 (SDA). On the N
 
 When a command is done the master raises intsrc bit 20 on the MPEs. In MAME the master drives the lines at once and reports the command done, and interrupts, after the time its bits take at 100 or 400 kbit/s. The slave is not emulated.
 
-The HAL's driver for it registers as `i2c ` (`807644E0`); it reads the EEPROM at start-up. The player's settings sit at `800E3FDC` in the player program, as 24 halfwords: the menu language (`en`), the country (`US`), and the region code among them.
+The HAL's driver for it registers as `i2c ` (`807644E0`); it reads the EEPROM at start-up. The player's settings sit at `800E3FDC` in the player program, as 24 halfwords: the menu language (`en`), the country (`US`), and the region code among them. The HAL keeps EEPROM bytes `10`-`9B` in RAM twice, at `8077AA74` and `8077AB10` (the update disc's HAL). The EEPROM holds the owner's settings, so a player's copy differs from the dump in MAME's sets: one N501 read over the debug link has a different word at `10` (`400F`, `B757` in the dump), parental level `FFFF` and a different value list from `4C` on.
 
 ### Video output and its DMA channels
 
@@ -268,7 +268,7 @@ MPE 0's data ROM holds lookup tables: reciprocal at `+0000`, sine at `+0200`, re
 
 ![N501 flash layout](images/n501-flash.svg)
 
-The NUON boots from the 2 MB AT49BV1614 flash on its ROM bus. That bus is 8 bits wide and multiplexed: three 74VHC574 latches (NIC8-10) catch address bits A0-A7, A8-A15 and A16-A20 off the data lines, one per latch strobe. A21-A23 go nowhere, so the flash repeats every 2 MB across the bus's 16 MB. The flash is in byte mode and its write enable is wired, which is how the update disc reprograms it. This layout is from the firmware update release (BIOS 1.3.52, MAME's `n501u`); the `ver1.2` dump in MAME's `n501` set is an older release (BIOS 1.03.42, HAL 1.03.45) with the same directory but different contents throughout.
+The NUON boots from the 2 MB AT49BV1614 flash on its ROM bus. That bus is 8 bits wide and multiplexed: three 74VHC574 latches (NIC8-10) catch address bits A0-A7, A8-A15 and A16-A20 off the data lines, one per latch strobe. A21-A23 go nowhere, so the flash repeats every 2 MB across the bus's 16 MB. The flash is in byte mode and its write enable is wired, which is how the update disc reprograms it. This layout is from the firmware update release (BIOS 1.3.52, MAME's `n501u`); the `ver1.2` dump in MAME's `n501` set is an older release (BIOS 1.03.42, HAL 1.03.45) with the same directory but different contents throughout. A player updated with that disc holds exactly the `n501u` image: its whole flash, read over the debug link, matches byte for byte.
 
 ```mermaid
 flowchart LR

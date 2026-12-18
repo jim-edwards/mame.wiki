@@ -6,7 +6,7 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 
 | # | Item | Why now | How | Status |
 |---|---|---|---|---|
-| 1 | Front panel button codes and a full dump of the N501's 2 MB flash | The remote works but the front panel's buttons do not; the `n501u` set's flash is so far checked against the player only for the BIOS's 116 KB | Read the HAL's remote queue over the debug link while each button is pressed; read `F0000000`-`F01FFFFF` the same way | 🔴 needs the player |
+| 1 | Front panel button codes | The remote works but the front panel's buttons do not | Read the HAL's remote queue over the debug link while each button is pressed | 🔴 needs the player |
 | 2 | A cache of decoded MPE instructions | Tempest runs at about 1/12 of real time on a Ryzen 9 5950X, and about half of that time is spent fetching and decoding instructions again each time they run; every test after this goes faster | Decode each instruction packet once and keep it until its instruction RAM is written | 📝 |
 | 3 | Run every disc in the software list | Only two discs have been tried; the rest will show which of the items below software actually needs | Boot each CHD to its title and into play; note the first thing that goes wrong | 📝 |
 | 4 | Comparison harness with Nuance | A second emulator runs the whole library; where the two disagree is where to look | Run the same discs and programs in both and compare frames, sound and memory | 📝 |
@@ -32,6 +32,7 @@ Not planned: the SAA7128H video encoder (MAME takes the picture before it), the 
 
 | Item | When |
 |---|---|
+| A full dump of an N501's flash over the debug link (`F0000000`-`F01FFFFF`, 2 MB in 6.5 minutes): it matches the `n501u` set byte for byte (CRC32 `bc425c42`), so that set is now checked against a player, not only against the update disc | 18 December 2026 |
 | MPEG video: VLD DMA, the BDU, motion compensation, the MPEG display modes | 18 December 2026 |
 | The remote, through the front controller | 18 December 2026 |
 | Audio output by DMA, with the PLL1700 setting the rate | 18 December 2026 |
