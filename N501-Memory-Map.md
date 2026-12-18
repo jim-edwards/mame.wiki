@@ -100,6 +100,58 @@ When a command is done the master raises intsrc bit 20 on the MPEs. In MAME the 
 
 The HAL's driver for it registers as `i2c ` (`807644E0`); it reads the EEPROM at start-up. The player's settings sit at `800E3FDC` in the player program, as 24 halfwords: the menu language (`en`), the country (`US`), and the region code among them.
 
+### Video output and its DMA channels
+
+The video output unit (`$41`) composes the picture: a border color, the main channel over it, then the overlay. The DMA controller (`$47`) fetches each channel's pixels from Main Bus SDRAM. The two are set up separately, and the picture needs both.
+
+**The video output's own registers** are written whole (mode 1, by address) or in 24-bit parts, four to a packet (mode 2, by a number in bits 24-29 of each long). Mode 2 splits two registers in two: vidCtrl and pixHscale.
+
+| Register | Name | What MAME uses | |
+|---|---|---|---|
+| `000` | vidCtrl | main channel mode (bits 0-4) and on (7); overlay on (15) and mode (16-20); the high bits of a 4-bit color (25-28). Modes: `0` 4-bit and `9` 8-bit through the color table (overlay only), `1` 16-bit, `2` 32-bit, `3` 32-bit with Z | 🟢 |
+| `014` | pixHscale | the main channel's horizontal step, map pixels to a screen pixel, 3.11 (bits 16-29), and where the first pixel starts (0-12) | 🟢 |
+| `080` | border color | Y, Cr, Cb | 🟢 |
+| `084`-`090` | pixel and line counters, line length and frame length | the BIOS sets 3432 ticks of 54 MHz a line and 525 lines (NTSC); software reads the counters to keep time | 🟢 |
+| `094`-`0B8` | the windows | first and end tick of a line, first and last line of a field, for each channel | 🟢 |
+| `128`, `12C` | vidHint, vidVint | where the beam interrupt comes (intsrc bit 31) | 🟢 |
+| `150` | overlay control | pixel doubling (bit 8); a 16-bit overlay's transparency (0-7) | 🟢 |
+| `200` on | color table | 256 colors, one a register: Y, Cr, Cb, transparency | 🟢 |
+
+**The DMA controller** takes four commands to a packet, one per long. With bit 31 clear, a long writes a register: with bit 30 set, one of the controller's own (number in bits 24-29); with it clear, one of a channel's (channel in bits 28-29, register in 24-27, data in 0-23). Channel 0 feeds the main channel and channel 1 the overlay. The BIOS rewrites them every field from its video interrupt. A long with bit 31 set is a command the controller answers; `78`-`7B` in bits 25-31 set or clear semaphore bits.
+
+| Channel register | What it holds | |
+|---|---|---|
+| `0` | the map's base, in 128-byte units | 🟢 |
+| `8` | bits 0-9: the map's width in tiles, or in clusters with the cluster bit; bits 16-19 `F`. The logo and start-up screen code also sets bit 14 | 🟢 |
+| `9` | bits 7-10: the pixel type, numbered as in an MPE's pixel DMA (`1` 4-bit, `2` 16-bit, `3` 8-bit, `4` 32-bit, `5` and `6` with Z, `8` 16-bit); bit 14: the map is in clusters; bits 20-21: map lines to a field line (2 for a map of whole frames, 1 for a map of one field) | 🟢 |
+| `A` | lines to fetch for a field; the BIOS sets bit 12 on the second field of a frame map | 🟡 |
+| `B` | pixels to fetch for a line | 🟡 |
+| `C` | `0` or `2000`, alternating by field for some maps | ⚪ |
+| `D` | the vertical step, 1.14 | 🟢 |
+
+The pixel type in register 9 decides how the map is laid out, not the video output's mode. The BIOS's own NUON logo, shown before a game starts, is a 16-bit map shown in mode 2. MAME first read it as a 32-bit map from the mode, so it came out twice, side by side, in the wrong colors. With the type taken from register 9 it is right:
+
+| Before | After |
+|---|---|
+| ![The NUON logo read as a 32-bit map](images/n501u-nuon-logo-before.png) | ![The NUON logo in MAME](images/n501u-nuon-logo.png) |
+
+How the BIOS's `_VidSetup` sets the main channel for each kind of map, from a test program run in MAME (map at `40100000`):
+
+| dmaflags | Map | Register 8 | Register 9 | Mode |
+|---|---|---|---|---|
+| `002CC020` | 16-bit, 352 × 240 | `F002C` | `129907` | 1 |
+| `002CC820` | 16-bit clusters, 352 × 240 | `F0016` | `12D907` | 1 |
+| `002CC040` | 32-bit, 352 × 240 | `F0058` | `129A07` | 2 |
+| `002CC840` | 32-bit clusters, 352 × 240 | `F002C` | `12DA07` | 2 |
+| `005AC020` | 16-bit, 720 × 480 | `F005A` | `229907` | 1 |
+| `005AC840` | 32-bit clusters, 720 × 480 | `F005A` | `22DA07` | 2 |
+| `002CC050` | 16-bit with Z | `F002C` | `129A87` | 1 |
+| `002CC060` | 32-bit with Z | `F0058` | `129B07` | 2 |
+| `002CC080` | type 8 | `F002C` | `129C07` | 1 |
+
+Bits 14 and 15 of dmaflags make no difference. The logo itself (`16C907`, mode 2) and the player's start-up screen (`20EA07`) are set by other code, which also sets bits 13 and 17-18 of register 9; what those do is not known.
+
+
 ## MPE local memory
 
 ![MPE local memory map](images/mpe-local-memory.svg)

@@ -5,6 +5,7 @@
   - [The board](N501-Memory-Map#the-board)
   - [NUON address space](N501-Memory-Map#nuon-address-space)
   - [Serial peripheral bus](N501-Memory-Map#serial-peripheral-bus)
+  - [Video output](N501-Memory-Map#video-output-and-its-dma-channels)
   - [MPE local memory](N501-Memory-Map#mpe-local-memory)
   - [Boot flash](N501-Memory-Map#boot-flash-nic11)
   - [Host CPU](N501-Memory-Map#host-cpu-mic1)
