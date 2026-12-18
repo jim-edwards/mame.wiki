@@ -31,8 +31,9 @@ Rebuilt on 18 December 2026 from `nuon-dev`: one linear series on `master`, the 
 | 14 | [`nuon/12-drive`](https://github.com/jim-edwards/mame/tree/nuon/12-drive) | 11 | Sally, the S5L1454 servo and buffer, the coded data interface, batched DMA, the serial peripheral bus and the EEPROM on it: discs boot. |
 | 15 | [`nuon/13-video-audio`](https://github.com/jim-edwards/mame/tree/nuon/13-video-audio) | 3 | The video channel's pixel format, audio output, the PLL1700. |
 | 16 | [`nuon/14-mpeg-remote`](https://github.com/jim-edwards/mame/tree/nuon/14-mpeg-remote) | 4 | The video input fix, MPEG video, the remote, review fixes. |
+| 17 | [`nuon/15-decode-cache`](https://github.com/jim-edwards/mame/tree/nuon/15-decode-cache) | 2 | Decoded instructions kept until their memory is written, and quicker cache tag lookups. |
 
-`nuon-dev` is the working branch: `nuon/14-mpeg-remote` plus whatever is newer. New work starts there and is split into new `nuon/` branches before it goes upstream.
+`nuon-dev` is the working branch: `nuon/15-decode-cache` plus whatever is newer. New work starts there and is split into new `nuon/` branches before it goes upstream.
 
 MAME's rules for AI assistance apply to every pull request: its description must say AI was used, with the model and version, and must be written in the contributor's own words, as must replies to review.
 
