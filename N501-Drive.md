@@ -338,7 +338,9 @@ The NUON asks for sectors with Sally command `05`, giving a sector number and a 
 
 Each sector goes to the NUON's coded data interface ([below](#the-nuons-coded-data-interface)) as 2064 bytes: the 12-byte header (ID, IEC, CPR_MAI), the data, and the EDC (register `19` = `05`). The S5L1454 marks the first byte with `TOS` and sends while the NUON holds `DATREQ`.
 
-In MAME the program does all this, and the NUON reads the control data and then the disc's UDF file system. With the Interactive Sampler it gives up after about a minute with "This disc cannot be played". See [the coded data interface](#the-nuons-coded-data-interface) for where that stands.
+`8A`/`8B` counts from the first sector not yet sent to the last one descrambled. A transfer's start unit passes over the sectors before it: the program starts buffering at the start of an ECC block and then sends only the sector it wants, which can be the block's last. MAME first counted every sector descrambled, so a transfer could run past what was buffered and send stale sectors.
+
+In MAME the program does all this, and the NUON reads the disc: Tempest 3000 boots from its image through the BIOS and plays ([below](#reading-a-nuon-disc-in-mame)).
 
 ### Reading a CD
 
@@ -380,4 +382,26 @@ MPE 1 takes the packets. Its receive interrupt (in the code it runs during a rea
 
 MPE 1 tells MPE 3 about each sector it stores. Packets from MPE 0 add to the buffer's free space, so MPE 0 seems to be what empties it. 🟡
 
-In MAME the HAL's first read wants `2F200`-`2F20F`. MPE 1 stores 8 sectors, finds its buffer full, and stops. From then on each read stores only one more sector before the buffer is full again, and each new read costs a seek of about 86 ms. The buffer is not being emptied as fast as it should be; that is the next thing to look at. MAME's CDI FIFO holds 64 bytes, a guess; CSS is not emulated.
+MPE 1 writes each sector out to Main Bus SDRAM (`40184000` for the first of a read) with a batch of DMA commands, one per 256 bytes: each command has the `BATCH` flag, and the DMA controller runs the next one on the vector after it. MAME first ran only the first command of a batch, which left most of every sector as it was, and the file system unreadable. 🟢
+
+MAME's CDI FIFO holds 64 bytes, a guess; CSS is not emulated.
+
+## Reading a NUON disc in MAME
+
+![Tempest 3000's title, booted from its disc image in MAME](images/n501u-tempest-title.png) ![Its attract demo](images/n501u-tempest-demo.png)
+
+With a DVD image as a CHD (`chdman createdvd -hs 2048`) on `-cdrom`, `n501u` boots Tempest 3000 through the drive, the HAL and the BIOS: the Samsung screen, the NUON logo at about 35 s (drawn twice side by side: a video mode not yet right), then the game's title and attract demo at about 75 s. No warning screen appears. The Interactive Sampler gets to "Loading" and stays there; its DVD-Video side needs the MPEG units.
+
+Three fixes got it there:
+
+1. the KS24C021 EEPROM on the NUON's [serial peripheral bus](N501-Memory-Map#serial-peripheral-bus), so the player reads its settings;
+2. batched DMA, so MPE 1 writes out whole sectors ([above](#the-nuons-coded-data-interface));
+3. the S5L1454's count of sectors ready to send ([reading for the NUON](#reading-for-the-nuon)).
+
+Before them both discs stopped at "This disc cannot be played": the player could not read the file system, so it took the disc for an unknown one.
+
+On the way, the presentation engine reads lead-in sector `2F202` (at `805B2CA2`) and checks it: that sector of each control data block holds a CSS disc's key block, and the check decrypts and compares 5-byte keys. Neither disc here is CSS-protected (no scrambled packs in the Sampler), so the sector is empty, as MAME gives it.
+
+### Reading sectors on the player
+
+To compare, a program run from the debug monitor can ask the BIOS for raw sectors. `_MediaRead` (BIOS call 93) takes physical sector numbers: the BIOS itself reads `2F200` with its DVD handle `80781EDC` and mode `MCB_END` (`40000000`). Under the monitor, which boots from a CD-R, the DVD driver is not set up: its request queue (`807B8660`) is empty until `_MediaOpen(MEDIA_DVD, "", 0, &size)` runs the driver's set-up (`80795F1A`). `_DiskEject` and `_DiskRetract` (calls 135 and 136) swap discs under program control. With a DVD in after a swap, though, the set-up waits for the HAL to identify the disc (`80796D5A`, HAL `80006338`, then its busy flag `80777650`) and never comes back, and the debug link stops with it; without the set-up a read fails after 5 s. So reading a pressed disc this way does not work yet. A player left with its tray open turns itself off after a few minutes.

@@ -42,7 +42,7 @@ They talk through **NIC7**, a KS999F that the schematics call "Sally". It sits o
 | Chip | Job | In MAME | |
 |---|---|---|---|
 | NUON Aries 2.1 (NIC1) | everything | `NUON_ARIES2`: memory maps and registers, no instructions yet | 🟡 |
-| KS24C021 (NIC5) | player settings | `I2C_24C02` with the dumped contents. It hangs off the NUON's GPIO 2 and 3, so it waits for the NUON's GPIOs | 🟡 |
+| KS24C021 (NIC5) | player settings | `I2C_24C02` with the dumped contents, on the NUON's [serial peripheral bus](#serial-peripheral-bus): the player reads its settings from it | 🟢 |
 | SAA7128H (VIC1) | CCIR 656 to analogue video, set up over I2C | not emulated. The screen uses CCIR 601 NTSC timing: 13.5 MHz, 858 × 525, 720 × 480 visible | 🟡 |
 | AK4382A (AIC1) | stereo I2S DAC, set up by FIC1 | not emulated; the speakers are stereo to match | 🟡 |
 | PLL1700E (NIC13) | audio clocks from the NUON's 27 MHz | not emulated | ⚪ |
@@ -83,6 +83,22 @@ The MPEs program the rest of the chip with 128-bit packets on the Communication 
 | 67 (`$43`) | Audio interface | 73 (`$49`) | BDU (MPEG bitstream decoder) |
 | 68 (`$44`) | Debug controller (watchdog, debug DMA) | 74 (`$4A`) | Coded data interface (disc data) |
 | 69 (`$45`) | Miscellaneous IO (timers, controller ports, system bus setup) | 75 (`$4B`) | Serial peripheral bus |
+
+### Serial peripheral bus
+
+Unit 75 (`$4B`) is an I2C master and slave on GPIO 2 (SCL) and 3 (SDA). On the N501 the master talks to the KS24C021 EEPROM (address `A0`) and the SAA7128H video encoder. VM Labs' architecture manual documents it. A packet's info byte picks the register, plus `$80` to read it; the HAL sends `00` (a command), `80` (read the command back) and `81` (read the status), and stores whatever unit 75 answers.
+
+| Register | Name | What it holds | |
+|---|---|---|---|
+| `00` | master command | up to eight byte transfers, 16 bits each, the first in the top half of the packet's first long: a type in bits 8-10 and the byte in bits 0-7. Types: `0` end, `1` send, `2` receive, `3` start then send, `4` send then stop, `5` receive then stop, `6` repeated start then send (Aries 3 only). Read back, it holds the bytes received | 🟢 |
+| `01` | master status (in the last long) | bit 31 abort, 30 400 kbit/s instead of 100, 29 no arbitration, 28 a command arrived while one was running, 27 a byte was not acknowledged (the master sends a stop and gives up), 26 arbitration lost; bits 0-3 count down the bytes left | 🟢 |
+| `10`, `11` | slave transmit and receive data | four bytes each | ⚪ |
+| `12` | slave status | bits 24-30 its address (`42` by default), 23 receive full, 22 hold the clock between longs, 21 the slave alone on GPIO 2-3 and the master on GPIO 10-11 | ⚪ |
+| `20` | hysteresis | bits 20-31: how many 54 MHz ticks an input must hold still | – |
+
+When a command is done the master raises intsrc bit 20 on the MPEs. In MAME the master drives the lines at once and reports the command done, and interrupts, after the time its bits take at 100 or 400 kbit/s. The slave is not emulated.
+
+The HAL's driver for it registers as `i2c ` (`807644E0`); it reads the EEPROM at start-up. The player's settings sit at `800E3FDC` in the player program, as 24 halfwords: the menu language (`en`), the country (`US`), and the region code among them.
 
 ## MPE local memory
 
@@ -187,7 +203,7 @@ Ordered roughly by how soon emulation needs them. "Probe disc" means [nuon-probe
 | 7 | Other Bus IO (`FFF00000`) | Unknown registers the BIOS may touch | Searched the whole flash (boot, BIOS, HAL, presentation engine and overlays, player program) for 32-bit immediates there: only masks and negative constants, none used as an address. Nothing the player runs touches it, so nothing for an emulator to provide; not read, as a read may hang the player | 🟢 not used |
 | 8 | The NUON's coded data interface, and what the disc data interface's extra lines do (`TOS`, `SEL_CDI`, `DTER`, `CA_REQ`, `CAS_DATA`, through Sally) | Feeding sectors to the NUON | VM Labs' manual documents the CDI and its DVD section; HAL and MPE 1 disassembly | 🟡 emulated and the HAL reads through it ([the drive](N501-Drive#the-nuons-coded-data-interface)); the extra lines through Sally not yet |
 | 9 | uPD78F0233 internal flash | Front panel and remote | Needs a dump from a real chip | 🔴 hardware |
-| – | Where the EEPROM sits | | NUON GPIO 2 and 3 (I2C), address `A0`, with the video encoder | 🟢 schematic |
+| – | Where the EEPROM sits | | NUON GPIO 2 and 3 (I2C), address `A0`, with the video encoder; the NUON's serial peripheral bus drives them | 🟢 schematic, emulated |
 | – | Which SDRAM is on which bus | | NIC12 on the Main Bus, NIC2 on the System Bus, both 16-bit | 🟢 schematic |
 | – | NUON ↔ TMP91C219F link, and what NIC7 is | | Sally, at `90000000`, bridging to both microcontrollers | 🟢 schematic |
 | – | What is at `90000000` and `A0000000` | | Sally; nothing | 🟢 schematic |
