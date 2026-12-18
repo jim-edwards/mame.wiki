@@ -6,7 +6,7 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 
 | # | Item | Why now | How | Status |
 |---|---|---|---|---|
-| 1 | Front panel button codes | The remote works but the front panel's buttons do not | Read the HAL's remote queue over the debug link while each button is pressed | 🔴 needs the player |
+| 1 | Front panel Play and Stop codes | The panel's other buttons are read (they send the remote's codes, and Screen Fit `3F` is in MAME); Play and Stop were lost when Play reloaded the disc | Press Stop alone with the debug monitor up, then read the HAL's queue | 🟡 |
 | 2 | Run every disc in the software list | Six of the eight have been tried ([below](#discs)); all get through the BIOS, the player program and the NUON logo, and only Tempest 3000 plays right | Boot each CHD to its title and into play; note the first thing that goes wrong. Left: Jjanggu 3 and the Toshiba sampler (CHDs too big for the free disk space just now) | 🟡 |
 | 3 | Comparison harness with Nuance | A second emulator runs the whole library; where the two disagree is where to look | Done for the probe: nuon-probe's `emu-compare` puts MAME and Nuance next to the player test by test (no test Nuance gets right is wrong in MAME; both miss the same `mpectl` bits). Left: discs, where MAME boots the real BIOS first (35-75 s) and Nuance starts the game at once, so pictures must be lined up from the game's start; Ballistic's title is clean in Nuance | 🟡 |
 | 4 | The video sub-picture unit | DVD subtitles and menu highlights, which the enhanced movies and the Sampler's DVD menus use | VM Labs' manual; what the player's presentation engine writes; compare with the player's picture | 📝 |
@@ -48,6 +48,7 @@ Not planned: the SAA7128H video encoder (MAME takes the picture before it), the 
 
 | Item | When |
 |---|---|
+| Front panel buttons: the remote's codes, and Screen Fit (`3F`), read on an N501 | 18 December 2026 |
 | Sparse linear DMA writes (every second, fourth or eighth long or halfword) | 18 December 2026 |
 | Decoded instructions kept until their memory is written (a write tap on instruction RAM), including code through the instruction cache; tag lookups through pointers. Tempest 3000 runs about a quarter faster (from 16.7% to 21% of real time during its boot); its whole state after 40 s and the bench's results are unchanged | 18 December 2026 |
 | A full dump of an N501's flash over the debug link (`F0000000`-`F01FFFFF`, 2 MB in 6.5 minutes): it matches the `n501u` set byte for byte (CRC32 `bc425c42`), so that set is now checked against a player, not only against the update disc | 18 December 2026 |

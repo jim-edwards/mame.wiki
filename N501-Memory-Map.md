@@ -367,9 +367,9 @@ MAME completes them and does nothing else with them: what the display shows for 
 | `29` | zoom | `30` | display |
 | `31` | NUON | | |
 
-Codes `23`, `25`-`28`, `2A`, `2B`, `32`-`34`, `3E` and `3F` give key numbers the BIOS does not name (38, 41, 42, 70, 44, 46, 40, 52-54, 71, 54), and `40`-`49` give key 56 with the digit in the flags. Which of the codes the front panel's buttons send is not known; `3A` and `3B` are likely its power and open/close.
+Codes `23`, `25`-`28`, `2A`, `2B`, `32`-`34`, `3E` and `3F` give key numbers the BIOS does not name (38, 41, 42, 70, 44, 46, 40, 52-54, 71, 54), and `40`-`49` give key 56 with the digit in the flags. The front panel's buttons send the remote's codes: on an N501, read from the HAL's queue over the debug link, skip back sent `11` and skip forward `12`. Screen Fit, which only the panel has, sent `3F`: key 54, the player's screen fit (its program has a `screenFitEvent`), the same key as code `34`. Play and Stop were lost (Play reloads the disc, which starts the HAL again), so they are taken to be the remote's `0F` and `0E`. The front controller also sends `3B` at power-on (after `0A`) and as a disc loads.
 
-In MAME the remote's keys are inputs ("Remote Setup" and so on, the digits and Enter on the keypad). Each goes as command `0` with its code, again after half a second and then every 108 ms while it is held (the player takes each one as a press). The setup menu opens and works with them on both sets:
+In MAME the remote's keys are inputs ("Remote Setup" and so on, the digits and Enter on the keypad), which stand for the panel's buttons too, plus "Screen Fit" for the panel's own button. Each goes as command `0` with its code, again after half a second and then every 108 ms while it is held (the player takes each one as a press). The setup menu opens and works with them on both sets:
 
 ![The player's setup menu, opened with the remote in MAME](images/n501u-setup-menu.png)
 
