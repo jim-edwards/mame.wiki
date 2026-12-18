@@ -44,8 +44,8 @@ They talk through **NIC7**, a KS999F that the schematics call "Sally". It sits o
 | NUON Aries 2.1 (NIC1) | everything | `NUON_ARIES2`: memory maps and registers, no instructions yet | 🟡 |
 | KS24C021 (NIC5) | player settings | `I2C_24C02` with the dumped contents, on the NUON's [serial peripheral bus](#serial-peripheral-bus): the player reads its settings from it | 🟢 |
 | SAA7128H (VIC1) | CCIR 656 to analogue video, set up over I2C | not emulated. The screen uses CCIR 601 NTSC timing: 13.5 MHz, 858 × 525, 720 × 480 visible | 🟡 |
-| AK4382A (AIC1) | stereo I2S DAC, set up by FIC1 | not emulated; the speakers are stereo to match | 🟡 |
-| PLL1700E (NIC13) | audio clocks from the NUON's 27 MHz | not emulated | ⚪ |
+| AK4382A (AIC1) | stereo I2S DAC, set up by FIC1 | passes the NUON's left and right channels to the speakers | 🟡 |
+| PLL1700E (NIC13) | audio clocks from the NUON's 27 MHz | its mode register, set over GPIO 12-14: the sample rate ([below](#audio-output)) | 🟢 |
 | MM1540A | analogue video driver | nothing to emulate | – |
 | TMP91C219F (MIC1) | host CPU | `TMP91C219`, written for this from Toshiba's data sheet: ports, interrupts, micro DMA, timers, serial channel, A/D converter, watchdog. Runs the MIC2 program | 🟢 |
 | uPD78F0233 (FIC1) | front panel, remote, VFD, reset | a uPD78053 stands in; its flash is not dumped. The schematic names the part uPD780232 | 🔴 |
@@ -151,6 +151,33 @@ How the BIOS's `_VidSetup` sets the main channel for each kind of map, from a te
 
 Bits 14 and 15 of dmaflags make no difference. The logo itself (`16C907`, mode 2) and the player's start-up screen (`20EA07`) are set by other code, which also sets bits 13 and 17-18 of register 9; what those do is not known.
 
+
+### Audio output
+
+The audio output unit (`$43`) sends samples out as I2S on `SDAT0-2` (to the AK4382A) and as IEC 958 (S/PDIF). Its registers are written and read as the other IO units' are, and VM Labs' architecture manual documents them. Its DMA channel reads a circular buffer in Main Bus SDRAM; each frame in it is two, four or eight 16- or 32-bit values, the main left and right channels first.
+
+| Register | Name | What it holds | |
+|---|---|---|---|
+| `000` | ssCtrl | bits 31-30 the sample period (64, 48 or 32 bit clocks); 23-21 mute left/right, surround, centre (set at reset); 20-14 the prescaler, dividing the audio clock by 2 × (*n* + 1), or bit 12 to use the audio clock as it is; 9-8 the bit clock, the prescaler's output divided by 1, 2 or 4 | 🟢 |
+| `008` | iecCtrl | IEC 958: enable, 16 or 32 bits, raw sub-frames, validity | ⚪ |
+| `00C`, `010` | iecChst0-1 | IEC 958 channel status | ⚪ |
+| `018`-`03C` | ssData0-7 | samples written over the bus instead of by DMA | ⚪ |
+| `028` | dmaMBase | the buffer, aligned to its size | 🟢 |
+| `02C` | dmaCtrl | bit 0 DMA on; 7-5 the size, 1K << (*n* − 1) (0 stays at the base); 13 and 4-3 the frame (`0` two 16-bit values, `1` four, `2` two 32-bit, `3` eight 16-bit, `6` eight 32-bit, `7` four 32-bit); 8 interrupt when the pointer wraps, 9 when it passes half way | 🟢 |
+| `030` (read) | dmaMPointer | the offset of the next fetch | 🟢 |
+| `080`-`085` | fifoCtrl0-5 | the 320-byte FIFO between the DMA and the outputs | ⚪ |
+
+The interrupt is intsrc bit 27. The software arms one of the two at a time. For a game, the BIOS sets up an 8K buffer at `40000000` with two 16-bit values a frame and sets bit 9. When the interrupt comes, MPE 0 refills the first half and sets bit 8; at the next one it refills the second half and sets bit 9 again. The player's presentation engine uses eight 32-bit values in a 16K buffer.
+
+**The sample rate** is the audio clock, `X_aclk`, through the prescaler and the bit clock divider, over the sample period. The N501's software leaves the prescaler at 0 and the bit clock at divide by 2, so the rate is `X_aclk` / 256. `X_aclk` is the PLL1700's 256 fs output, and the HAL picks fs. It drives the PLL's three-wire interface on the NUON's GPIO pins: GPIO 12 is MD, GPIO 13 is MC and GPIO 14 is ML, through `gpioAt1` (`$45` register `029`). Each word is 16 bits, MSB first, clocked on MC's rising edge and latched on ML's. The mode register starts `011100`; bits 1-0 pick 48, 44.1 or 32 kHz and bits 3-2 standard or double rate. The HAL writes `7020` (48 kHz, SCKO2 on) at start-up and `7022` (32 kHz) when a game starts.
+
+**GPIO pins** 0-15 are in the miscellaneous IO unit, eight to a register: `gpioCtrl0-1` (`020`, `021`) hold four bits a pin, the output enable, the output and the pin as read; `gpioAt0-1` (`028`, `029`) change pins atomically, four bits a pin: clear and set the enable, clear and set the output. Besides the PLL, the HAL drives GPIO 7 low before it sets up audio and toggles GPIO 9 now and then; what those do is not known yet.
+
+In MAME, Tempest 3000 plays its music from about 52 s, when its title comes up. This is a spectrogram of 20 s of its attract mode:
+
+![Spectrogram of Tempest 3000's attract music in MAME](images/n501u-tempest-audio-spectrum.png)
+
+Not emulated yet: the surround, centre and IEC 958 outputs, samples written over the bus, the FIFO, and audio input.
 
 ## MPE local memory
 
