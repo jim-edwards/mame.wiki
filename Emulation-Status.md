@@ -7,11 +7,11 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 | # | Item | Why now | How | Status |
 |---|---|---|---|---|
 | 1 | Front panel button codes | The remote works but the front panel's buttons do not | Read the HAL's remote queue over the debug link while each button is pressed | 🔴 needs the player |
-| 2 | Run every disc in the software list | Only two discs have been tried; the rest will show which of the items below software actually needs | Boot each CHD to its title and into play; note the first thing that goes wrong | 📝 |
-| 3 | Comparison harness with Nuance | A second emulator runs the whole library; where the two disagree is where to look | Run the same discs and programs in both and compare frames, sound and memory | 📝 |
+| 2 | Run every disc in the software list | Six of the eight have been tried ([below](#discs)); all get through the BIOS, the player program and the NUON logo, and only Tempest 3000 plays right | Boot each CHD to its title and into play; note the first thing that goes wrong. Left: Jjanggu 3 and the Toshiba sampler (CHDs too big for the free disk space just now) | 🟡 |
+| 3 | Comparison harness with Nuance | A second emulator runs the whole library; where the two disagree is where to look | Done for the probe: nuon-probe's `emu-compare` puts MAME and Nuance next to the player test by test (no test Nuance gets right is wrong in MAME; both miss the same `mpectl` bits). Left: discs, where MAME boots the real BIOS first (35-75 s) and Nuance starts the game at once, so pictures must be lined up from the game's start; Ballistic's title is clean in Nuance | 🟡 |
 | 4 | The video sub-picture unit | DVD subtitles and menu highlights, which the enhanced movies and the Sampler's DVD menus use | VM Labs' manual; what the player's presentation engine writes; compare with the player's picture | 📝 |
 | 5 | The triple and double buffer video modes (4-8), MPEG chroma interpolation (modes 17 and 19), MPEG-1 display (mode 20), video filtering, the exact fetch positions, screen timing from the video registers | Games that use them; the MPEG picture's colour detail | Item 3 shows which; the manual describes them | 📝 |
-| 6 | DMA modes: sparse and byte/word linear transfers, chained pixel DMA, the triple and double buffer pixel types; pixel DMA timing | Software that uses them (logged when it does) | The manual, and probe tests on the player | 📝 |
+| 6 | DMA modes: sparse linear reads and byte/word linear transfers, chained pixel DMA, the triple and double buffer pixel types; pixel DMA timing | Software that uses them (logged when it does) | The manual, and probe tests on the player | 📝 |
 | 7 | The MPE data cache's replacement order and its miss timing to SDRAM | Most of the 35 bench tests that do not match | The probe's cache trace tests, already recorded on the player | 🟡 |
 | 8 | MPEG: the BDU's and the MCU's timing; whether frames are kept in raster order; the MCU's pixel mode and 4:3 scaling; reading the BDU's memories back; MPEG-1 inverse quantization; two stray blocks in the strobe picture | Exact video timing; software that uses the rarer modes | Probe tests that time a macroblock and read back a decoded frame on the player | 🟡 |
 | 9 | The drive: CDs (Video CD, audio CD, MP3), dual-layer DVDs, the slow loads (some reads stall for 3-5 s, then retry) | Discs other than single-layer DVDs; load times | The S5L1454's data sheet and the MIC2 program | 🟡 |
@@ -26,12 +26,29 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 | 18 | Sally's A23 half (`90800000`) | Unknown | Read it on the player | 🔴 needs the player |
 | 19 | Speed: a recompiler (DRC) for the MPEs, using MAME's UML | Tempest runs at about a fifth of real time on a Ryzen 9 5950X with the decoded instructions kept; most of the rest is executing instructions and the scheduler switching between the four MPEs every tick (about a fifth of the time), which keeps their shared buses and the Communication Bus exact | The UML back ends MAME already has; the bench and a state comparison must not change | 📝 |
 
+## Discs
+
+Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs only from CHDs, and the player refuses an `.iso`, which MAME opens as a CD), 180 s each, `nuon-dev` at `0f2f1088e5`.
+
+| Disc | What happens | First thing wrong |
+|---|---|---|
+| Tempest 3000 (`tempest3`) | title, attract demo, music | nothing seen |
+| Ballistic (`ballstic`) | title by 60 s, then stays on it (Nuance goes on to its attract screens) | the title picture has strips of noise, each one 2048-byte block of the 16-bit map; the game writes them itself (a fill before the title is overwritten), so it decodes those blocks wrongly |
+| Merlin Racing (`merlinr`) | copyright screen | noise and green above and below the text, as for Ballistic |
+| Space Invaders XL (`spacinvx`) | its code runs | the picture is mostly green (zeroed memory) with a line of noise at the top |
+| Iron Soldier 3 (`is3`) | its code runs (MPE 3 in its program) | black from about 30 s, with no NUON logo; by 100 s both video channels are off |
+| Freefall 3050 A.D. (`freefall`) | NUON logo | from 26 s MPE 3 waits in the BIOS's `_MediaRead` for a read that never ends; the drive has sought to sector `71E4A` and holds there (a jump back every 0.43 s, as when its buffer is full) |
+| Jjanggu 3 (`jm3`), Toshiba sampler (`toshsamp`) | not run yet | |
+
+Main channel set-ups seen, all modes MAME shows: Ballistic 16-bit 360 wide doubled, Merlin 32-bit 360 wide, Space Invaders XL 32-bit 272 wide scaled. The only DMA these games ask for that MAME did not do is the HAL's sparse write at start-up (done now); none uses chained or other pixel DMA modes after the title.
+
 Not planned: the SAA7128H video encoder (MAME takes the picture before it), the MM1540A video driver.
 
 ## Done
 
 | Item | When |
 |---|---|
+| Sparse linear DMA writes (every second, fourth or eighth long or halfword) | 18 December 2026 |
 | Decoded instructions kept until their memory is written (a write tap on instruction RAM), including code through the instruction cache; tag lookups through pointers. Tempest 3000 runs about a quarter faster (from 16.7% to 21% of real time during its boot); its whole state after 40 s and the bench's results are unchanged | 18 December 2026 |
 | A full dump of an N501's flash over the debug link (`F0000000`-`F01FFFFF`, 2 MB in 6.5 minutes): it matches the `n501u` set byte for byte (CRC32 `bc425c42`), so that set is now checked against a player, not only against the update disc | 18 December 2026 |
 | MPEG video: VLD DMA, the BDU, motion compensation, the MPEG display modes | 18 December 2026 |
