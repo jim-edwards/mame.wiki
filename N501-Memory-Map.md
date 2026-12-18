@@ -328,7 +328,50 @@ The MIC2 program's side (`FD1A44`-`FD20A4`, called from INT1 and from its 1 ms t
 
 In MAME, with the servo DSP still a stub, the status is all zeros, and the HAL asks for it again about three times a second. Before Sally answered, it asked once a second, after each request timed out.
 
-The front controller's messages, as the HAL sends them at start-up: commands `06`, `09`, `05`, `0D`, `04`, `03`, `00` and `08`, most with one data byte, `05` and `0D` with four. Its program (in the uPD78F0233's internal flash) is not dumped, so MAME only completes them.
+### The front controller and the remote
+
+The front controller (FIC1, a uPD78F0233) reads the front panel's buttons and the remote's receiver and drives the display. It talks to the NUON through Sally; its program, in the chip's internal flash, is not dumped. What it does is known only from the HAL's side.
+
+**To the front controller** the HAL sends a command byte (register 6) and one or four data bytes (registers 4 down to 1; register 5 holds the length less one, with bit 3 set). These are the HAL's `FL` calls (`FLSETMODE`, `FLSENDRAW`, `FLUPDATE` and so on), so most of them drive the display. Seen in MAME:
+
+| Command | Data | When |
+|---|---|---|
+| `06` | 1 byte, `00` | start-up, and when a disc starts |
+| `09` | 1 byte: `F0`, `04`, `F4` | start-up, and as the disc is identified |
+| `05` | 4 bytes, `00 00 00 81` | start-up |
+| `0D` | 4 bytes, `00 00 00 00`, then `00 00 01 01` for a DVD | start-up, disc start |
+| `04`, `03`, `08`, `02` | 1 byte | start-up, disc start; `03` goes from `00` to `02` when the video starts |
+| `00` | 1 byte, `07` or `04` | start-up, disc start |
+| `07` | 1 byte, `30` | when the video starts |
+| `0C` | 4 bytes: the first counts the seconds of play, in binary, the rest as `0D`'s | about once a second during play: the time on the display |
+
+MAME completes them and does nothing else with them: what the display shows for each needs the front controller's program.
+
+**From the front controller** a message is a command byte in register 6 and a data byte in register 5, with Sally's status bit 3 set until the HAL clears it (writing `08` to register 8). The HAL's remote driver (`ir  `, set up at `8076B7C0`) keeps a request waiting for one, and:
+
+- commands `0`-`2` go into a 16-entry queue with their byte, as a remote code;
+- commands `3` and `4` keep their byte (at `80772238` and `8077223C`), for what is not known;
+- anything else is logged and dropped.
+
+`IRGETKEY` takes the next code from the queue and turns it into the player's key number with a table (`80777C7C` in HAL 1.3.52, codes `00`-`49`, for the presentation engine's mode 1), or a second one for the BIOS's mode 3 (`80777DA4`, codes `00`-`3F`). The HAL also makes up a release (flag bit 7) when a key stops repeating. The key numbers are named by the BIOS's own table at flash `2824`, which turns them into the SDK's `IR_*` bits. Together:
+
+| Code | Key | Code | Key |
+|---|---|---|---|
+| `00`-`09` | 0-9 | `16`-`19` | up, down, left, right |
+| `0A`, `0B`, `3A` | power | `1A` | enter |
+| `0C`, `3B` | open/close (13 or 14, by the tray's state) | `1B` | clear |
+| `0E` | stop | `1C` | return |
+| `0F` | play | `1D` | setup |
+| `11`, `12` | skip back, skip forward | `1E`, `1F` | title menu, disc menu |
+| `13`, `14` | fast forward, fast reverse | `20`-`22` | angle, subtitle, audio |
+| `29` | zoom | `30` | display |
+| `31` | NUON | | |
+
+Codes `23`, `25`-`28`, `2A`, `2B`, `32`-`34`, `3E` and `3F` give key numbers the BIOS does not name (38, 41, 42, 70, 44, 46, 40, 52-54, 71, 54), and `40`-`49` give key 56 with the digit in the flags. Which of the codes the front panel's buttons send is not known; `3A` and `3B` are likely its power and open/close.
+
+In MAME the remote's keys are inputs ("Remote Setup" and so on, the digits and Enter on the keypad). Each goes as command `0` with its code, again after half a second and then every 108 ms while it is held (the player takes each one as a press). The setup menu opens and works with them on both sets:
+
+![The player's setup menu, opened with the remote in MAME](images/n501u-setup-menu.png)
 
 ## Controller ports
 
