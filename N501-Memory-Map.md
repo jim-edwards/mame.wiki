@@ -32,6 +32,7 @@ They talk through **NIC7**, a KS999F that the schematics call "Sally". It sits o
 | ROM bus (`ROM_D0-7`, `ROM_LAT_0-2`, `ROM_CS/OE/WE`) | three 74VHC574 latches (NIC8-10) for A0-A20, and the NIC11 flash |
 | GPIO 2 and 3 (I2C) | KS24C021 EEPROM (address `A0`) and SAA7128H video encoder |
 | GPIO 0 and 1 | Sally's `GP_IO0` and `GP_IO1` |
+| GPIO 12, 13, 14 | the PLL1700's MD, MC and ML (found from the HAL's writes, not the schematic) |
 | Coded data interface (`CVDATA0-7`, `CVCLK`, `CVREQ`, `CVENAB`) | the DSP's data port (`SDT0-7`, `STROBE`, `DATREQ`, `DATACK`) |
 | Video out (`VDATA0-7`) | SAA7128H |
 | Audio out (`SDAT0-2`, `SBCLK`, `SWCLK`, `SPDIF`) | AK4382A and the digital outputs, through the jack board |
