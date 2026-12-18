@@ -390,7 +390,7 @@ MAME's CDI FIFO holds 64 bytes, a guess; CSS is not emulated.
 
 ![Tempest 3000's title, booted from its disc image in MAME](images/n501u-tempest-title.png) ![Its attract demo](images/n501u-tempest-demo.png)
 
-With a DVD image as a CHD (`chdman createdvd -hs 2048`) on `-cdrom`, `n501u` boots Tempest 3000 through the drive, the HAL and the BIOS: the Samsung screen, the NUON logo at about 35 s (drawn twice side by side: a video mode not yet right), then the game's title and attract demo at about 75 s. No warning screen appears. The Interactive Sampler gets to "Loading" and stays there; its DVD-Video side needs the MPEG units.
+With a DVD image as a CHD (`chdman createdvd -hs 2048`) on `-cdrom`, `n501u` boots Tempest 3000 through the drive, the HAL and the BIOS: the Samsung screen, the NUON logo at about 35 s, then the game's title and attract demo at about 75 s. No warning screen appears. The Interactive Sampler asks whether to play in enhanced mode ([below](#how-the-player-starts-a-disc)), then loads its NUON program and stops at the NUON logo: the program plays video, which needs the MPEG units.
 
 Three fixes got it there:
 
@@ -405,3 +405,14 @@ On the way, the presentation engine reads lead-in sector `2F202` (at `805B2CA2`)
 ### Reading sectors on the player
 
 To compare, a program run from the debug monitor can ask the BIOS for raw sectors. `_MediaRead` (BIOS call 93) takes physical sector numbers: the BIOS itself reads `2F200` with its DVD handle `80781EDC` and mode `MCB_END` (`40000000`). Under the monitor, which boots from a CD-R, the DVD driver is not set up: its request queue (`807B8660`) is empty until `_MediaOpen(MEDIA_DVD, "", 0, &size)` runs the driver's set-up (`80795F1A`). `_DiskEject` and `_DiskRetract` (calls 135 and 136) swap discs under program control. With a DVD in after a swap, though, the set-up waits for the HAL to identify the disc (`80796D5A`, HAL `80006338`, then its busy flag `80777650`) and never comes back, and the debug link stops with it; without the set-up a read fails after 5 s. So reading a pressed disc this way does not work yet. A player left with its tray open turns itself off after a few minutes.
+
+## How the player starts a disc
+
+Once the disc is mounted, the player program (`target`, in the flash) reads the first 64 bytes of `/udf/NUON/nuon.run` (`80013AFC`). They are the "Bles" header: `Bles`, version `0001`, then at byte 6 the kind of disc, 0 for a game and 1 for a NUON enhanced movie (a DVD-Video with a NUON program alongside, as the Interactive Sampler is).
+
+- **A game** (header right, byte 6 = 0) prints "NUON Game Disc" and boots `nuon.run` straight away (`800141BC`). A header that is not right prints "Unauthenticated NUON Game Disc" and boots it the same way. Nothing else is checked here, and Tempest 3000 boots this way in MAME.
+- **An enhanced movie** (byte 6 = 1) runs the player's UI script `hybridPrompt.bbo`. It brings up "Play Enhanced Mode No / Yes" over the start-up screen, and the player waits (`800EBD00` = 1) for the answer. The script hands the answer back with the player's `SetChallengeResult` command (`8001D450`, in the table of named commands at `800DA700` that the scripts call). In MAME, pressing A goes on to the NUON logo and reads the whole of `nuon.run`.
+
+![The Interactive Sampler's prompt in MAME](images/n501u-sampler-prompt.png)
+
+The same `SetChallengeResult` command answers the player's other "password challenge", `pwChallenge.bbo`: it shows `pw_Challenge.npg` and checks what is entered against the player's parental lock password (setting `psPassword`). Neither goes to the drive. The drive's program has no part in deciding which discs play, so MAME needs nothing extra for it.

@@ -18,6 +18,7 @@
   - [The data processor](N501-Drive#the-data-processor)
   - [The coded data interface](N501-Drive#the-nuons-coded-data-interface)
   - [Reading a NUON disc in MAME](N501-Drive#reading-a-nuon-disc-in-mame)
+  - [How the player starts a disc](N501-Drive#how-the-player-starts-a-disc)
 - [Hardware Tests](Hardware-Tests)
   - [The MPE pipeline](Hardware-Tests#the-mpe-pipeline)
   - [Local memory](Hardware-Tests#local-memory-)
