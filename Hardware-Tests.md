@@ -380,6 +380,7 @@ Ballistic's picture decoders on MPEs 1 and 2 write commands as fast as `pending`
 Measured on 18 December 2026 through the debug monitor:
 
 - **`commrecv` in `intsrc` is an edge.** MPE 2, interrupts off, got a packet from MPE 3, cleared `intsrc` bit 4 with the packet still in its receive buffer, and read `intsrc` again one tick and five ticks later: the bit stayed clear. MAME does the same. (The manual says the bits are set "when the corresponding hardware interrupt signal is high", which reads like a level; it is not.) With the packet there, `intsrc` was `000A0290`: bits 7 and 9 (the DMA ready interrupts) and 17 and 19 (Main Bus DMA debug interrupts) were set too, which MAME does not set.
+- **Reading the receive buffer does not clear `commrecv` in `intsrc` either**: with the bit set and the packet there, a `ld_v commrecv` left it set.
 - **The coded data interface answers reads of its configuration (info `80`) but not writes (info `90`)**, whatever the value written.
 
 ### Reported on MPE 3 and the shared bus 🔵

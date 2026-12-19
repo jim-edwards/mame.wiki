@@ -34,19 +34,19 @@ Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs 
 |---|---|---|
 | Tempest 3000 (`tempest3`) | title, attract demo, music | nothing seen |
 | Ballistic (`ballstic`) | title by 60 s, clean since DMA `pending` (below), then its "How to Play" attract screens | nothing seen yet |
-| Merlin Racing (`merlinr`) | copyright screen, clean since DMA `pending` | stays on it: MPE 3 waits forever for MPE 1's `SYNC` reply, which the BIOS dropped because its four-packet receive queue was full of answers to coded data configuration writes. An N501 does not send those answers ([below](#the-coded-data-interface-answers-configuration-writes)) |
-| Space Invaders XL (`spacinvx`) | its code runs | the screen stays black after the NUON logo, stuck as Merlin Racing is (before DMA `pending`: mostly green, with a line of noise at the top) |
+| Merlin Racing (`merlinr`) | the Samsung screen | when the game starts, the BIOS re-initialises MPE 3: it clears `intsrc`, sends a packet to the video input unit and throws away what is in its receive buffer. In MAME a controller answer lands in those few ticks, so the packet is thrown away but `intsrc` bit 4 stays set, and the BIOS's receive handler, which only clears it when a packet is there, is entered again for ever. On an N501 neither reading the buffer nor anything else clears the bit (measured), so the answer must come at another time there: the controller port's timing is not measured yet. (Before the change below it reached its copyright screen and waited there for a packet the BIOS had dropped.) |
+| Space Invaders XL (`spacinvx`) | title, attract mode, the original game's screen | nothing seen yet |
 | Iron Soldier 3 (`is3`) | its code runs (MPE 3 in its program) | black from about 30 s, with no NUON logo; by 100 s both video channels are off |
 | Freefall 3050 A.D. (`freefall`) | introduction (the newspaper, "Crime syndicates are taking over") since the track jump fix below | nothing seen yet |
 | Jjanggu 3 (`jm3`), Toshiba sampler (`toshsamp`) | not run yet | |
 
 Main channel set-ups seen, all modes MAME shows: Ballistic 16-bit 360 wide doubled, Merlin 32-bit 360 wide, Space Invaders XL 32-bit 272 wide scaled. The only DMA these games ask for that MAME did not do is the HAL's sparse write at start-up (done now); none uses chained or other pixel DMA modes after the title.
 
-### The coded data interface answers configuration writes
+### The coded data interface's answers
 
-MAME answers a configuration write (info `90`) to the coded data interface as it answers a read. An N501 does not: tested on 18 December 2026 with the debug monitor, writing the player's own values (`03bbc065`, `03bbc024`, `03bbc026`, `03bbc025`) and others with reset and enable on and off. None was answered within about 20 ms; a read (info `80`) was.
+MAME used to answer a configuration write (info `90`) to the coded data interface as it answers a read. An N501 does not: tested on 18 December 2026 with the debug monitor, writing the player's own values (`03bbc065`, `03bbc024`, `03bbc026`, `03bbc025`) and others with reset and enable on and off. None was answered within about 20 ms; a read (info `80`) was. The unread answers filled MPE 3's BIOS receive queue (four packets), which then dropped the games' own packets.
 
-Taking the answer out makes every disc stop at the player's "Loading" screen (still so after the track jump fix). During its CSS start-up the player reads the sectors from `2F200` one by one with continuous reading on, and resets the interface after each. Without the answers, two sectors arrive instead of one, so it asks for `2F202` second instead of `2F201`, and goes another way. Traced again without the answers: the drive sends a sector every 0.6 ms, and MPE 1 gets nine (`2F200`-`2F208`) before MPE 3 resets the interface 6 ms after the first. With the answers MPE 3 resets it after one. So the answers only change how fast MPE 3 reacts; what tells it a sector has come, and how fast that is on a player, is not known yet. Until that is found, MAME keeps answering.
+Without them the player stopped at "Loading": at start-up it reads the control data zone (from sector `2F200`) and then asks the CSS section for a key with `gIMK` (command 6), and waits for the answer, which VM Labs' manual says comes as a 40-bit key. A stray answer to a configuration write used to do instead. MAME now answers the key commands (4-6), with zero for the key, since the player's master keys are not known; discs without CSS do not need it.
 
 Not planned: the SAA7128H video encoder (MAME takes the picture before it), the MM1540A video driver.
 
@@ -54,6 +54,7 @@ Not planned: the SAA7128H video encoder (MAME takes the picture before it), the 
 
 | Item | When |
 |---|---|
+| The coded data interface: no answer to configuration writes (as measured), an answer to the CSS key commands (zero for now). Space Invaders XL plays | 18 December 2026 |
 | The drive's track jumps: an 11-bit count (Freefall's seek back to sector `30111` is one jump of 1099 counts; read as 10 bits the drive never got there), and long jumps follow the spiral (otherwise Tempest 3000's seek back to the lead-in overshot) | 18 December 2026 |
 | DMA `pending` and the controllers' depth (five commands on the Main Bus, two on the Other Bus), measured on an N501. Before, commands written faster than the bus moved them were lost: Ballistic's title and Merlin Racing's copyright screen were half drawn. The bench is unchanged | 18 December 2026 |
 | Front panel buttons: the remote's codes, and Screen Fit (`3F`), read on an N501 | 18 December 2026 |
