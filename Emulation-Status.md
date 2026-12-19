@@ -1,17 +1,17 @@
 What MAME's NUON emulation does not do yet, in the order we plan to work on it. Each item says what needs it and how we expect to find out how the hardware behaves. Status: 📝 not started · 🟡 partly done · 🔴 needs new hardware work · 🟢 done.
 
-Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sampler (intro, menu, the player's strobe), VM Labs' Chomp sample (quickload), the player's own menus with the remote, and the nuon-probe bench (815 of 850 tests match an N501). Nothing else has been run yet.
+Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sampler (intro, menu, the player's strobe), VM Labs' Chomp sample (quickload), the player's own menus with the remote, the other discs in the software list ([below](#discs)), and the nuon-probe bench (815 of 850 tests match an N501).
 
 ## Order of work
 
 | # | Item | Why now | How | Status |
 |---|---|---|---|---|
 | 1 | Front panel Play and Stop codes | Taken to be the remote's `0F` and `0E`; the other buttons are read (they send the remote's codes, and Screen Fit `3F` is in MAME) | Not readable from the HAL's queue: at the debug monitor each makes the player reload the disc, which empties it. A stub that keeps the queue across the reload, or a logic analyser on Sally's lines, would show them | 🟡 assumed |
-| 2 | Run every disc in the software list | Six of the eight have been tried ([below](#discs)); all get through the BIOS, the player program and the NUON logo, and only Tempest 3000 plays right | Boot each CHD to its title and into play; note the first thing that goes wrong. Left: Jjanggu 3 and the Toshiba sampler (CHDs too big for the free disk space just now) | 🟡 |
+| 2 | Run every disc in the software list | Six of the eight have been tried ([below](#discs)); all get to their titles or introductions | Boot each CHD to its title and into play; note the first thing that goes wrong. Left: Jjanggu 3 and the Toshiba sampler (CHDs too big for the free disk space just now) | 🟡 |
 | 3 | Comparison harness with Nuance | A second emulator runs the whole library; where the two disagree is where to look | Done for the probe: nuon-probe's `emu-compare` puts MAME and Nuance next to the player test by test (no test Nuance gets right is wrong in MAME; both miss the same `mpectl` bits). Left: discs, where MAME boots the real BIOS first (35-75 s) and Nuance starts the game at once, so pictures must be lined up from the game's start; Ballistic's title is clean in Nuance | 🟡 |
 | 4 | The video sub-picture unit | DVD subtitles and menu highlights, which the enhanced movies and the Sampler's DVD menus use | VM Labs' manual; what the player's presentation engine writes; compare with the player's picture | 📝 |
 | 5 | The triple and double buffer video modes (4-8), MPEG chroma interpolation (modes 17 and 19), MPEG-1 display (mode 20), video filtering, the exact fetch positions, screen timing from the video registers | Games that use them; the MPEG picture's colour detail | Item 3 shows which; the manual describes them | 📝 |
-| 6 | DMA modes: sparse linear reads and byte/word linear transfers, chained pixel DMA, the triple and double buffer pixel types; pixel DMA timing | Software that uses them (logged when it does) | The manual, and probe tests on the player | 📝 |
+| 6 | DMA modes: sparse linear reads and byte/word linear transfers, chained pixel DMA, the triple and double buffer pixel types; pixel DMA timing; the Main Bus DMA debug interrupts (`mdmaotf`, `mdmafinish`, intsrc bits 17 and 19), which an N501's idle MPEs read set | Software that uses them (logged when it does) | The manual, and probe tests on the player | 📝 |
 | 7 | The MPE data cache's replacement order and its miss timing to SDRAM | Most of the 35 bench tests that do not match. How the cache works with DMA matches the player ([Hardware Tests](Hardware-Tests#mpe-3s-data-cache-keeps-dma-out-the-same-way-)); it was not what spoiled Ballistic's title | The probe's cache trace tests, already recorded on the player | 🟡 |
 | 8 | MPEG: the BDU's and the MCU's timing; whether frames are kept in raster order; the MCU's pixel mode and 4:3 scaling; reading the BDU's memories back; MPEG-1 inverse quantization; two stray blocks in the strobe picture | Exact video timing; software that uses the rarer modes | Probe tests that time a macroblock and read back a decoded frame on the player | 🟡 |
 | 9 | The drive: CDs (Video CD, audio CD, MP3), dual-layer DVDs, the slow loads (some reads stall for 3-5 s, then retry) | Discs other than single-layer DVDs; load times | The S5L1454's data sheet and the MIC2 program | 🟡 |
@@ -28,7 +28,9 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 
 ## Discs
 
-Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs only from CHDs, and the player refuses an `.iso`, which MAME opens as a CD), 180 s each, `nuon-dev` at `0f2f1088e5`; run again on 19 December 2026 for 100 s each at `40bf5c8693`.
+Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs only from CHDs, and the player refuses an `.iso`, which MAME opens as a CD), 180 s each, `nuon-dev` at `0f2f1088e5`; run again on 19 December 2026 for 100 s each at `40bf5c8693`, and at `2105732cc9` with Iron Soldier 3 (to 130 s).
+
+![Iron Soldier 3's title movie in MAME at 90 s](images/n501u-is3-intro.png)
 
 | Disc | What happens | First thing wrong |
 |---|---|---|
@@ -36,7 +38,7 @@ Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs 
 | Ballistic (`ballstic`) | title by 60 s, clean since DMA `pending` (below), then its "How to Play" attract screens | nothing seen yet |
 | Merlin Racing (`merlinr`) | title menu ("Password", "Options") and a demo race by 80 s, since the controller timing fix below | nothing seen yet |
 | Space Invaders XL (`spacinvx`) | title, attract mode, the original game's screen | nothing seen yet |
-| Iron Soldier 3 (`is3`) | its code runs (MPE 3 in its program) | black from about 30 s, with no NUON logo; by 100 s both video channels are off |
+| Iron Soldier 3 (`is3`) | its introduction movies by 50 s (the NUON logo, Eclipse's logo, the title), since the DMA ready interrupts and the coprocessor flags below | nothing seen yet |
 | Freefall 3050 A.D. (`freefall`) | introduction (the newspaper, "Crime syndicates are taking over") since the track jump fix below | nothing seen yet |
 | Jjanggu 3 (`jm3`), Toshiba sampler (`toshsamp`) | not run yet | |
 
@@ -54,6 +56,8 @@ Not planned: the SAA7128H video encoder (MAME takes the picture before it), the 
 
 | Item | When |
 |---|---|
+| The Main and Other Bus DMA ready interrupts (`mdmaready`, `odmaready`, intsrc bits 7 and 9), held while the MPE may write its command pointer; an N501's idle MPEs read both set (nuon-probe's identity tests). Iron Soldier 3's video player on MPE 1 starts each Other Bus transfer from `odmaready`: without it the game read its movie from the disc and the player never fetched it, and the screen stayed black | 19 December 2026 |
+| The coprocessor flags `cf0` and `cf1` are not loaded into `cc`: a pop of `cc` in an interrupt handler on MPE 2 had put back a clear `cf0` while the BDU had data waiting, and Iron Soldier 3's decoder stopped after its first picture. The bench (815/850) and the other six discs are unchanged | 19 December 2026 |
 | Controller answers 86 bus clocks after the command, as measured with a gamepad on an N501 (98 before). MAME's answer to the BIOS's last controller poll landed between its clearing MPE 3's interrupts and emptying the receive buffer when a program starts, which left the receive interrupt set with nothing there and its handler entered for ever: Merlin Racing stopped at the Samsung screen and quickloaded programs hung. Merlin now reaches its title and demo race; the other discs and the bench (815/850) are unchanged | 19 December 2026 |
 | The coded data interface: no answer to configuration writes (as measured), an answer to the CSS key commands (zero for now). Space Invaders XL plays | 18 December 2026 |
 | The drive's track jumps: an 11-bit count (Freefall's seek back to sector `30111` is one jump of 1099 counts; read as 10 bits the drive never got there), and long jumps follow the spiral (otherwise Tempest 3000's seek back to the lead-in overshot) | 18 December 2026 |
