@@ -12,7 +12,7 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 | 4 | The video sub-picture unit | DVD subtitles and menu highlights, which the enhanced movies and the Sampler's DVD menus use | VM Labs' manual; what the player's presentation engine writes; compare with the player's picture | 📝 |
 | 5 | The triple and double buffer video modes (4-8), MPEG chroma interpolation (modes 17 and 19), MPEG-1 display (mode 20), video filtering, the exact fetch positions, screen timing from the video registers | Games that use them; the MPEG picture's colour detail | Item 3 shows which; the manual describes them | 📝 |
 | 6 | DMA modes: sparse linear reads and byte/word linear transfers, chained pixel DMA, the triple and double buffer pixel types; pixel DMA timing | Software that uses them (logged when it does) | The manual, and probe tests on the player | 📝 |
-| 7 | The MPE data cache's replacement order and its miss timing to SDRAM | Most of the 35 bench tests that do not match | The probe's cache trace tests, already recorded on the player | 🟡 |
+| 7 | The MPE data cache's replacement order and its miss timing to SDRAM | Most of the 35 bench tests that do not match. How the cache works with DMA matches the player ([Hardware Tests](Hardware-Tests#mpe-3s-data-cache-keeps-dma-out-the-same-way-)); it was not what spoiled Ballistic's title | The probe's cache trace tests, already recorded on the player | 🟡 |
 | 8 | MPEG: the BDU's and the MCU's timing; whether frames are kept in raster order; the MCU's pixel mode and 4:3 scaling; reading the BDU's memories back; MPEG-1 inverse quantization; two stray blocks in the strobe picture | Exact video timing; software that uses the rarer modes | Probe tests that time a macroblock and read back a decoded frame on the player | 🟡 |
 | 9 | The drive: CDs (Video CD, audio CD, MP3), dual-layer DVDs, the slow loads (some reads stall for 3-5 s, then retry) | Discs other than single-layer DVDs; load times | The S5L1454's data sheet and the MIC2 program | 🟡 |
 | 10 | CSS in the coded data interface | Encrypted DVDs (decrypted images play) | VM Labs' manual has the registers and the steps | 📝 |
@@ -33,9 +33,9 @@ Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs 
 | Disc | What happens | First thing wrong |
 |---|---|---|
 | Tempest 3000 (`tempest3`) | title, attract demo, music | nothing seen |
-| Ballistic (`ballstic`) | title by 60 s, then stays on it (Nuance goes on to its attract screens) | the title picture has strips of noise, each one 2048-byte block of the 16-bit map; the game writes them itself (a fill before the title is overwritten), so it decodes those blocks wrongly |
-| Merlin Racing (`merlinr`) | copyright screen | noise and green above and below the text, as for Ballistic |
-| Space Invaders XL (`spacinvx`) | its code runs | the picture is mostly green (zeroed memory) with a line of noise at the top |
+| Ballistic (`ballstic`) | title by 60 s, clean since DMA `pending` (below), then stays on it (Nuance goes on to its attract screens) | staying on the title |
+| Merlin Racing (`merlinr`) | copyright screen, clean since DMA `pending` | stays on the copyright screen |
+| Space Invaders XL (`spacinvx`) | its code runs | the screen stays black after the NUON logo (before DMA `pending`: mostly green, with a line of noise at the top) |
 | Iron Soldier 3 (`is3`) | its code runs (MPE 3 in its program) | black from about 30 s, with no NUON logo; by 100 s both video channels are off |
 | Freefall 3050 A.D. (`freefall`) | NUON logo | from 26 s MPE 3 waits in the BIOS's `_MediaRead` for a read that never ends; the drive has sought to sector `71E4A` and holds there (a jump back every 0.43 s, as when its buffer is full) |
 | Jjanggu 3 (`jm3`), Toshiba sampler (`toshsamp`) | not run yet | |
@@ -48,6 +48,7 @@ Not planned: the SAA7128H video encoder (MAME takes the picture before it), the 
 
 | Item | When |
 |---|---|
+| DMA `pending` and the controllers' depth (five commands on the Main Bus, two on the Other Bus), measured on an N501. Before, commands written faster than the bus moved them were lost: Ballistic's title and Merlin Racing's copyright screen were half drawn. The bench is unchanged | 18 December 2026 |
 | Front panel buttons: the remote's codes, and Screen Fit (`3F`), read on an N501 | 18 December 2026 |
 | Sparse linear DMA writes (every second, fourth or eighth long or halfword) | 18 December 2026 |
 | Decoded instructions kept until their memory is written (a write tap on instruction RAM), including code through the instruction cache; tag lookups through pointers. Tempest 3000 runs about a quarter faster (from 16.7% to 21% of real time during its boot); its whole state after 40 s and the bench's results are unchanged | 18 December 2026 |

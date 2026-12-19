@@ -252,6 +252,21 @@ The fill comes after the store. Straight after a store miss (disc 1.10) the tags
 
 Software has to write back or invalidate lines around any DMA to cached memory, as the BIOS's `_DCacheSyncRegion` and `_DCacheInvalidateRegion` do.
 
+### MPE 3's data cache keeps DMA out the same way 🟢
+
+On 18 December 2026 a test program run through the debug monitor (MPE 3, its cache set up by the BIOS as three ways of 1 KB with 32-byte lines) repeated these checks on both buses, and MAME ran the same program:
+
+| Step | System RAM and Main Bus SDRAM |
+|---|---|
+| DMA read of a line just stored to | the old memory: DMA does not see the cache |
+| DMA write to a line the cache holds clean, then a load | the old cached word; memory has the DMA's |
+| DMA write next to a dirty word, then the line written back | the whole 32-byte line goes back, over the DMA's word |
+| Loads one way size apart | the dirty line is written back |
+| `_DCacheSyncRegion`, `_DCacheSync`, `_DCacheFlush` over 1024 dirty longs | every long in memory |
+| `_DCacheInvalidateRegion` on a dirty line | the store is lost; memory keeps the old value |
+
+MAME gave the same values in every step. One difference: in Main Bus SDRAM a load that missed straight after a Main Bus DMA returned 0, not the word in memory. The manual lists this as a chip bug (a data cache miss while a Main Bus DMA is in progress); MAME does not emulate it.
+
 ### MPE 0's instruction cache lives in its instruction RAM 🟢
 
 MPE 0's instruction cache is 8 KB and direct-mapped (`icachectl` `0x032`), the size of its instruction RAM. Disc 1.5 copied 1 KB of `nop`s into SDRAM at an address ending in `1800` and called it.
@@ -349,6 +364,16 @@ MPE 1's 64-long reads, in ticks each, while MPE 2 runs 64-long reads back to bac
 - **Main Bus:** a second MPE halves the first one's rate, so one MPE's back-to-back reads already take most of the bus.
 - **Other Bus:** a second MPE barely slows the first.
 - **Across buses:** neither bus slows the other.
+
+### Pending: how many commands the DMA controller takes 🟢
+
+Measured on 18 December 2026 on MPE 3, reading `mdmactl` or `odmactl` after each write to the command pointer:
+
+- After every write, `pending` (bit 4) is set for about 8 ticks while the controller takes the command; `active` (bits 3-0) counts it from the first read.
+- **Main Bus:** with 64-long writes written as soon as `pending` cleared, `active` rose 1, 2, 3, 4, 5. With five active, `pending` stayed set until one finished.
+- **Other Bus:** two active at most (a transfer and one waiting), as the manual says.
+
+Ballistic's picture decoders on MPEs 1 and 2 write commands as fast as `pending` allows. MAME used to take every command at once and never set `pending`, so they filled its queue and the rest were lost, leaving parts of the picture unwritten.
 
 ### Reported on MPE 3 and the shared bus 🔵
 
