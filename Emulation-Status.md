@@ -37,7 +37,7 @@ Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs 
 | Merlin Racing (`merlinr`) | copyright screen, clean since DMA `pending` | stays on it: MPE 3 waits forever for MPE 1's `SYNC` reply, which the BIOS dropped because its four-packet receive queue was full of answers to coded data configuration writes. An N501 does not send those answers ([below](#the-coded-data-interface-answers-configuration-writes)) |
 | Space Invaders XL (`spacinvx`) | its code runs | the screen stays black after the NUON logo, stuck as Merlin Racing is (before DMA `pending`: mostly green, with a line of noise at the top) |
 | Iron Soldier 3 (`is3`) | its code runs (MPE 3 in its program) | black from about 30 s, with no NUON logo; by 100 s both video channels are off |
-| Freefall 3050 A.D. (`freefall`) | NUON logo | from 26 s MPE 3 waits in the BIOS's `_MediaRead` for a read that never ends; the drive has sought to sector `71E4A` and holds there (a jump back every 0.43 s, as when its buffer is full) |
+| Freefall 3050 A.D. (`freefall`) | introduction (the newspaper, "Crime syndicates are taking over") since the track jump fix below | nothing seen yet |
 | Jjanggu 3 (`jm3`), Toshiba sampler (`toshsamp`) | not run yet | |
 
 Main channel set-ups seen, all modes MAME shows: Ballistic 16-bit 360 wide doubled, Merlin 32-bit 360 wide, Space Invaders XL 32-bit 272 wide scaled. The only DMA these games ask for that MAME did not do is the HAL's sparse write at start-up (done now); none uses chained or other pixel DMA modes after the title.
@@ -46,7 +46,7 @@ Main channel set-ups seen, all modes MAME shows: Ballistic 16-bit 360 wide doubl
 
 MAME answers a configuration write (info `90`) to the coded data interface as it answers a read. An N501 does not: tested on 18 December 2026 with the debug monitor, writing the player's own values (`03bbc065`, `03bbc024`, `03bbc026`, `03bbc025`) and others with reset and enable on and off. None was answered within about 20 ms; a read (info `80`) was.
 
-Taking the answer out makes every disc stop at the player's "Loading" screen. During its CSS start-up the player reads the sectors from `2F200` one by one with continuous reading on, and resets the interface after each. Without the answers, two sectors arrive instead of one, so it asks for `2F202` second instead of `2F201`, and goes another way. So the answers only change the timing; what MAME gets wrong is probably the drive's or the interface's timing. Until that is found, MAME keeps answering.
+Taking the answer out makes every disc stop at the player's "Loading" screen (still so after the track jump fix). During its CSS start-up the player reads the sectors from `2F200` one by one with continuous reading on, and resets the interface after each. Without the answers, two sectors arrive instead of one, so it asks for `2F202` second instead of `2F201`, and goes another way. Traced again without the answers: the drive sends a sector every 0.6 ms, and MPE 1 gets nine (`2F200`-`2F208`) before MPE 3 resets the interface 6 ms after the first. With the answers MPE 3 resets it after one. So the answers only change how fast MPE 3 reacts; what tells it a sector has come, and how fast that is on a player, is not known yet. Until that is found, MAME keeps answering.
 
 Not planned: the SAA7128H video encoder (MAME takes the picture before it), the MM1540A video driver.
 
@@ -54,6 +54,7 @@ Not planned: the SAA7128H video encoder (MAME takes the picture before it), the 
 
 | Item | When |
 |---|---|
+| The drive's track jumps: an 11-bit count (Freefall's seek back to sector `30111` is one jump of 1099 counts; read as 10 bits the drive never got there), and long jumps follow the spiral (otherwise Tempest 3000's seek back to the lead-in overshot) | 18 December 2026 |
 | DMA `pending` and the controllers' depth (five commands on the Main Bus, two on the Other Bus), measured on an N501. Before, commands written faster than the bus moved them were lost: Ballistic's title and Merlin Racing's copyright screen were half drawn. The bench is unchanged | 18 December 2026 |
 | Front panel buttons: the remote's codes, and Screen Fit (`3F`), read on an N501 | 18 December 2026 |
 | Sparse linear DMA writes (every second, fourth or eighth long or halfword) | 18 December 2026 |
