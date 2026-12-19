@@ -33,14 +33,20 @@ Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs 
 | Disc | What happens | First thing wrong |
 |---|---|---|
 | Tempest 3000 (`tempest3`) | title, attract demo, music | nothing seen |
-| Ballistic (`ballstic`) | title by 60 s, clean since DMA `pending` (below), then stays on it (Nuance goes on to its attract screens) | staying on the title |
-| Merlin Racing (`merlinr`) | copyright screen, clean since DMA `pending` | stays on the copyright screen |
-| Space Invaders XL (`spacinvx`) | its code runs | the screen stays black after the NUON logo (before DMA `pending`: mostly green, with a line of noise at the top) |
+| Ballistic (`ballstic`) | title by 60 s, clean since DMA `pending` (below), then its "How to Play" attract screens | nothing seen yet |
+| Merlin Racing (`merlinr`) | copyright screen, clean since DMA `pending` | stays on it: MPE 3 waits forever for MPE 1's `SYNC` reply, which the BIOS dropped because its four-packet receive queue was full of answers to coded data configuration writes. An N501 does not send those answers ([below](#the-coded-data-interface-answers-configuration-writes)) |
+| Space Invaders XL (`spacinvx`) | its code runs | the screen stays black after the NUON logo, stuck as Merlin Racing is (before DMA `pending`: mostly green, with a line of noise at the top) |
 | Iron Soldier 3 (`is3`) | its code runs (MPE 3 in its program) | black from about 30 s, with no NUON logo; by 100 s both video channels are off |
 | Freefall 3050 A.D. (`freefall`) | NUON logo | from 26 s MPE 3 waits in the BIOS's `_MediaRead` for a read that never ends; the drive has sought to sector `71E4A` and holds there (a jump back every 0.43 s, as when its buffer is full) |
 | Jjanggu 3 (`jm3`), Toshiba sampler (`toshsamp`) | not run yet | |
 
 Main channel set-ups seen, all modes MAME shows: Ballistic 16-bit 360 wide doubled, Merlin 32-bit 360 wide, Space Invaders XL 32-bit 272 wide scaled. The only DMA these games ask for that MAME did not do is the HAL's sparse write at start-up (done now); none uses chained or other pixel DMA modes after the title.
+
+### The coded data interface answers configuration writes
+
+MAME answers a configuration write (info `90`) to the coded data interface as it answers a read. An N501 does not: tested on 18 December 2026 with the debug monitor, writing the player's own values (`03bbc065`, `03bbc024`, `03bbc026`, `03bbc025`) and others with reset and enable on and off. None was answered within about 20 ms; a read (info `80`) was.
+
+Taking the answer out makes every disc stop at the player's "Loading" screen. During its CSS start-up the player reads the sectors from `2F200` one by one with continuous reading on, and resets the interface after each. Without the answers, two sectors arrive instead of one, so it asks for `2F202` second instead of `2F201`, and goes another way. So the answers only change the timing; what MAME gets wrong is probably the drive's or the interface's timing. Until that is found, MAME keeps answering.
 
 Not planned: the SAA7128H video encoder (MAME takes the picture before it), the MM1540A video driver.
 
