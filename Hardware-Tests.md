@@ -383,6 +383,22 @@ Measured on 18 December 2026 through the debug monitor:
 - **Reading the receive buffer does not clear `commrecv` in `intsrc` either**: with the bit set and the packet there, a `ld_v commrecv` left it set.
 - **The coded data interface answers reads of its configuration (info `80`) but not writes (info `90`)**, whatever the value written.
 
+### Controller ports: when the answer comes 🟢
+
+Measured on 19 December 2026 through the debug monitor, with the link adapter in port 1 and a Logitech gamepad in port 2. MPE 2, interrupts off, sent the commands to the miscellaneous IO unit itself, with the answers forwarded to it (`commSend`, `commID` 2) and MPE 3's interrupts masked so the HAL sent nothing meanwhile, and counted turns of a loop reading `commctl` until each answer came. The system timer counts 1 µs on the N501 (it reloads at 5000), and the loop runs at the same speed there as in MAME: 2000 turns took 299 counts and 4000 turns of a plain `sub`/`bra` loop 297, against 300 and 297 in MAME. A turn is 0.15 µs.
+
+| Command, written to both ports | Gamepad (port 2) | Adapter (port 1) | MAME before |
+|---|---|---|---|
+| error poll `03110880` | 87 µs | 105 µs | 98 µs |
+| request poll `03090880` | 87 µs | 106.5 µs | 98 µs |
+
+- The HAL runs the bus at 1 µs a bit (`ctrlStat` `0103001b`: `commSend`, to MPE 3, `preScale` 27).
+- A word written to port 2 alone waits: port 2's transmit-full bit stayed set and nothing came, until a word was written to port 1.
+- Each port's answer is forwarded as its own packet, the port's number (1 or 2) in the first long with bit 25 set (`02000001`, `02000002`); the second long is the answer. The third and fourth longs are whatever the unit sent last.
+- Repeat runs agree to a turn or two.
+
+MAME's 98 µs had put the answer to the BIOS's last poll before starting a program inside the few ticks between its `intclr` and its read of the receive buffer, which hung every program started (see Merlin Racing on [Emulation Status](Emulation-Status)). MAME now answers after 86 bus clocks, the gamepad's time.
+
 ### Reported on MPE 3 and the shared bus 🔵
 
 Measured independently on another N501; the probe disc has not repeated these yet.

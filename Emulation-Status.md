@@ -17,7 +17,7 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 | 9 | The drive: CDs (Video CD, audio CD, MP3), dual-layer DVDs, the slow loads (some reads stall for 3-5 s, then retry) | Discs other than single-layer DVDs; load times | The S5L1454's data sheet and the MIC2 program | 🟡 |
 | 10 | CSS in the coded data interface | Encrypted DVDs (decrypted images play) | VM Labs' manual has the registers and the steps | 📝 |
 | 11 | Audio: the surround, centre and S/PDIF outputs, samples written over the Communication Bus, the FIFO, audio input; the AK4382A's set-up | Digital audio out, and exact sound | The manual; the S/PDIF capture on the lab PC | 📝 |
-| 12 | Controllers: several devices on one port, analog controllers and other types, the port's timing | Games that use analog controllers | joypad-os's protocol notes; probe tests | 📝 |
+| 12 | Controllers: several devices on one port, analog controllers and other types, the reset and reframe timing and other devices' answer times (a gamepad's is measured) | Games that use analog controllers | joypad-os's protocol notes; probe tests | 📝 |
 | 13 | Communication Bus units: the debug controller and its watchdog, the ROM bus interface, the external host interface; bus arbitration, and contention from the video and other units | Software that uses them; exact timing | The manual; probe tests | 📝 |
 | 14 | The serial peripheral bus's slave and clock stretching | Nothing on the N501 uses them so far | The manual | 📝 |
 | 15 | Boot details: the `mpectl` bits MPE 0's boot loader tests, the chip's version number, the Aries 2 bugs that software can see | Exactness | The manual's MMP-L3C bug list; probe tests | 📝 |
@@ -28,13 +28,13 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 
 ## Discs
 
-Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs only from CHDs, and the player refuses an `.iso`, which MAME opens as a CD), 180 s each, `nuon-dev` at `0f2f1088e5`.
+Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs only from CHDs, and the player refuses an `.iso`, which MAME opens as a CD), 180 s each, `nuon-dev` at `0f2f1088e5`; run again on 19 December 2026 for 100 s each at `40bf5c8693`.
 
 | Disc | What happens | First thing wrong |
 |---|---|---|
 | Tempest 3000 (`tempest3`) | title, attract demo, music | nothing seen |
 | Ballistic (`ballstic`) | title by 60 s, clean since DMA `pending` (below), then its "How to Play" attract screens | nothing seen yet |
-| Merlin Racing (`merlinr`) | the Samsung screen | when the game starts, the BIOS re-initialises MPE 3: it clears `intsrc`, sends a packet to the video input unit and throws away what is in its receive buffer. In MAME a controller answer lands in those few ticks, so the packet is thrown away but `intsrc` bit 4 stays set, and the BIOS's receive handler, which only clears it when a packet is there, is entered again for ever. On an N501 neither reading the buffer nor anything else clears the bit (measured), so the answer must come at another time there: the controller port's timing is not measured yet. (Before the change below it reached its copyright screen and waited there for a packet the BIOS had dropped.) |
+| Merlin Racing (`merlinr`) | title menu ("Password", "Options") and a demo race by 80 s, since the controller timing fix below | nothing seen yet |
 | Space Invaders XL (`spacinvx`) | title, attract mode, the original game's screen | nothing seen yet |
 | Iron Soldier 3 (`is3`) | its code runs (MPE 3 in its program) | black from about 30 s, with no NUON logo; by 100 s both video channels are off |
 | Freefall 3050 A.D. (`freefall`) | introduction (the newspaper, "Crime syndicates are taking over") since the track jump fix below | nothing seen yet |
@@ -54,6 +54,7 @@ Not planned: the SAA7128H video encoder (MAME takes the picture before it), the 
 
 | Item | When |
 |---|---|
+| Controller answers 86 bus clocks after the command, as measured with a gamepad on an N501 (98 before). MAME's answer to the BIOS's last controller poll landed between its clearing MPE 3's interrupts and emptying the receive buffer when a program starts, which left the receive interrupt set with nothing there and its handler entered for ever: Merlin Racing stopped at the Samsung screen and quickloaded programs hung. Merlin now reaches its title and demo race; the other discs and the bench (815/850) are unchanged | 19 December 2026 |
 | The coded data interface: no answer to configuration writes (as measured), an answer to the CSS key commands (zero for now). Space Invaders XL plays | 18 December 2026 |
 | The drive's track jumps: an 11-bit count (Freefall's seek back to sector `30111` is one jump of 1099 counts; read as 10 bits the drive never got there), and long jumps follow the spiral (otherwise Tempest 3000's seek back to the lead-in overshot) | 18 December 2026 |
 | DMA `pending` and the controllers' depth (five commands on the Main Bus, two on the Other Bus), measured on an N501. Before, commands written faster than the bus moved them were lost: Ballistic's title and Merlin Racing's copyright screen were half drawn. The bench is unchanged | 18 December 2026 |
