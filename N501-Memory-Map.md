@@ -126,11 +126,11 @@ The video output unit (`$41`) composes the picture: a border color, the main cha
 | Channel register | What it holds | |
 |---|---|---|
 | `0` | the map's base, in 128-byte units | 🟢 |
-| `8` | bits 0-9: the map's width in tiles, or in clusters with the cluster bit; bits 16-19 `F`. The logo and start-up screen code also sets bit 14 | 🟢 |
+| `8` | bits 0-9: the map's width in tiles, or in clusters with the cluster bit; bits 13-15: the vertical filter (`0` none, `2` the 2-tap filter, `7` the 4-tap filter; [below](#vertical-filters)); bits 16-19 `F` (`7` for the BIOS's MPEG frames) | 🟢 |
 | `9` | bits 7-10: the pixel type, numbered as in an MPE's pixel DMA (`1` 4-bit, `2` 16-bit, `3` 8-bit, `4` 32-bit, `5` and `6` with Z, `8` 16-bit); bit 14: the map is in clusters; bits 20-21: map lines to a field line (2 for a map of whole frames, 1 for a map of one field) | 🟢 |
-| `A` | where the fetch is: bits 12-23 the map line. The BIOS sets bit 12 on the second field of a frame map; the player's presentation engine, showing the DVD-Video test disc's pictures (below), writes it in every line with the frame line the next line shows (both fields' lines in turn), so a field of 240 lines shows all 480 of the frame | 🟡 |
+| `A` | where the fetch is: bits 12-23 the map line, bits 0-11 the lines to fetch (`F0`, 240). The BIOS sets the line to 1 on the second field of a frame map, 0 otherwise; the player's presentation engine, showing the DVD-Video test disc's pictures (below), writes it in every line with the frame line the next line shows (both fields' lines in turn), so a field of 240 lines shows all 480 of the frame | 🟡 |
 | `B` | pixels to fetch for a line; for the sub-picture channels, bits 14-17 move the start on in 16-byte units | 🟡 |
-| `C` | `0` or `2000`, alternating by field for some maps | ⚪ |
+| `C` | the fraction of a line the fetch starts at, 1.14: the BIOS sets `0` for a field map's first field and `2000` (1/2) for its second, and `2000` for both fields of a frame map; with vertical scaling it centres the picture (Merlin Racing's race `2011`, Space Invaders XL `22BD`). Bit 14 is set for MPEG frames (`4000`, `5000`), and is not taken to move the fetch | 🟡 |
 | `D` | the vertical step, 1.14 | 🟢 |
 
 The pixel type in register 9 decides how the map is laid out, not the video output's mode. The BIOS's own NUON logo, shown before a game starts, is a 16-bit map shown in mode 2. MAME first read it as a 32-bit map from the mode, so it came out twice, side by side, in the wrong colors. With the type taken from register 9 it is right:
@@ -155,6 +155,29 @@ How the BIOS's `_VidSetup` sets the main channel for each kind of map, from a te
 
 Bits 14 and 15 of dmaflags make no difference. The logo itself (`16C907`, mode 2) and the player's start-up screen (`20EA07`) are set by other code, which also sets bits 13 and 17-18 of register 9; what those do is not known.
 
+
+#### Vertical filters
+
+Each line of a field, the vertical step (register `D`) is added to the fetch's position, which starts the field at the line in register `A` and the fraction in register `C`; each whole line the sum passes moves the fetch on register 9's bits 20-21 map lines. The filter in register 8 mixes the line with the map lines next to it. `_VidConfig`'s `vfilter` sets:
+
+| vfilter | Register 8 bits 13-15 | Register 9 |
+|---|---|---|
+| `VID_VFILTER_NONE` | `0` | bits 11-12 set |
+| `VID_VFILTER_2TAP` | `2` | bit 11 set |
+| `VID_VFILTER_4TAP` | `7` | bit 16 set |
+
+(32-bit cluster maps; what the register 9 bits do is not known.) The BIOS's start-up screens and NUON logo use the 2-tap filter, and so do pictures in Ballistic, Freefall, the Sampler, Merlin Racing (its race too, with vertical scaling) and Iron Soldier 3's movies (MPEG frames, where only Y is filtered, as the manual's list of chip bugs says). Tempest and Space Invaders XL use none, and no disc tried uses the 4-tap filter.
+
+What an N501 shows was captured from a test program (a frame map of single white lines on black: every 16th line of the first field on the left half, of the second field on the right half). The capture shows only the first field, each line once with the capture's own interpolated line between:
+
+![The vertical filter test on an N501: no filter, 2-tap, 4-tap on a 32-bit frame map, and 4-tap on a half-height map](images/n501-vfilter-capture.png)
+
+- **No filter** (top): the first field shows only its own lines.
+- **2-tap** (second): both halves show lines of half brightness in the first field: each line is the frame map's line and the next one mixed by the fraction (1/2). With a field map, whose first field starts at fraction 0, the first field's lines are unchanged.
+- **4-tap on a 32-bit frame map** (third): broken lines. Four lines of 32-bit pixels for each line shown is more than the bus gives the video (the manual warns that vertical filtering costs bandwidth); a 16-bit frame map shows clean lines.
+- **4-tap on a field map at fraction 0** (bottom): about 3/16, 10/16 and 3/16 of the lines before, at and after (measured against grey bars of known levels). On a frame map at fraction 1/2 it gave about half of each of the two lines. MAME moves from one set to the other between those fractions; the coefficients in between, and any negative taps (which would not show against black), are not known.
+
+The capture goes through a component to HDMI converter, so these are levels to about 5 %, and the second field could not be seen.
 
 #### DVD sub-pictures
 
@@ -264,7 +287,7 @@ The MCU interrupts every MPE when a macroblock's IDCT is in its RAM (mcudctdone,
 
 The MCU's RAM, 192 locations, is reached by commands in DMA controller packets (bits 25-31): `3C` writes two IDCT values (for software IDCT), `3D`/`3E` write a location's high and low halves, `78`/`79` test and set or clear a location's semaphore bits (its low byte), `7A`/`7B` the same for the semaphore register, and `7F` reads a location.
 
-**Showing a frame**: the video output's main channel modes 16-19 show an MPEG frame. DMA channel 0 register 0 is the Y map, register 2 the chroma map and register 8 bits 0-9 the line length in 16-byte units. Modes 16 and 17 are for progressive pictures (17 interpolates chroma), 18 and 19 for interlaced ones, whose chroma lines alternate between the fields. MAME shows the nearest chroma line for now.
+**Showing a frame**: the video output's main channel modes 16-19 show an MPEG frame. DMA channel 0 register 0 is the Y map, register 2 the chroma map and register 8 bits 0-9 the line length in 16-byte units. Modes 16 and 17 are for progressive pictures, 18 and 19 for interlaced ones, whose chroma lines alternate between the fields. Modes 16 and 18 show the nearest chroma line (of the line's own field in 18); 17 and 19 mix the two nearest, as the manual gives them (for 19, its approximation, which weighs every chroma line the same). The discs tried use 16 (Ballistic, Freefall, the Sampler, the DVD test disc) and 18 (Iron Soldier 3).
 
 The Interactive Sampler's program plays its NUON intro and menu through the player's decoder in MAME, and the player's multi-picture strobe works:
 

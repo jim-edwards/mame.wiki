@@ -399,6 +399,21 @@ Measured on 19 December 2026 through the debug monitor, with the link adapter in
 
 MAME's 98 µs had put the answer to the BIOS's last poll before starting a program inside the few ticks between its `intclr` and its read of the receive buffer, which hung every program started (see Merlin Racing on [Emulation Status](Emulation-Status)). MAME now answers after 86 bus clocks, the gamepad's time.
 
+### Video: the vertical filters 🟢
+
+Measured on 20 December 2026 through the debug monitor, watching the player's video through the capture dongle (component to HDMI). Two test programs showed a map through `_VidConfig` with each `vfilter` for three seconds; the capture shows only the first field. Details and the capture are on [N501 Memory Map](N501-Memory-Map#vertical-filters).
+
+| Map, filter | First field shows |
+|---|---|
+| 32-bit frame map, none | its own lines only |
+| 32-bit frame map, 2-tap | each line half and half with the next frame line |
+| 32-bit frame map, 4-tap | broken lines: more fetching than the bus gives the video |
+| 16-bit frame map, 4-tap | each line about half and half with the next frame line |
+| field map scaled 2×, none or 2-tap | its lines unchanged (fraction 0) |
+| field map scaled 2×, 4-tap | about 3/16, 10/16 and 3/16 of the lines before, at and after |
+
+Grey bars of nine known levels gave the capture's scale (linear to about 5 %, white clipped). `src_yoff` made no difference to the registers the BIOS set, in MAME, and the picture went black on the player.
+
 ### Reported on MPE 3 and the shared bus 🔵
 
 Measured independently on another N501; the probe disc has not repeated these yet.
