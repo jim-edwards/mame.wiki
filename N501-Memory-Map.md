@@ -105,13 +105,13 @@ The HAL's driver for it registers as `i2c ` (`807644E0`); it reads the EEPROM at
 
 ### Video output and its DMA channels
 
-The video output unit (`$41`) composes the picture: a border color, the main channel over it, then the overlay. The DMA controller (`$47`) fetches each channel's pixels from Main Bus SDRAM. The two are set up separately, and the picture needs both.
+The video output unit (`$41`) composes the picture: a border color, the main channel over it, then a DVD sub-picture, then the overlay. The DMA controller (`$47`) fetches each channel's pixels from Main Bus SDRAM. The two are set up separately, and the picture needs both.
 
 **The video output's own registers** are written whole (mode 1, by address) or in 24-bit parts, four to a packet (mode 2, by a number in bits 24-29 of each long). Mode 2 splits two registers in two: vidCtrl and pixHscale.
 
 | Register | Name | What MAME uses | |
 |---|---|---|---|
-| `000` | vidCtrl | main channel mode (bits 0-4) and on (7); overlay on (15) and mode (16-20); the high bits of a 4-bit color (25-28). Modes: `0` 4-bit and `9` 8-bit through the color table (overlay only), `1` 16-bit, `2` 32-bit, `3` 32-bit with Z | 🟢 |
+| `000` | vidCtrl | main channel mode (bits 0-4) and on (7); overlay on (15) and mode (16-20); sub-picture on (24); the high bits of a 4-bit color (25-28). Modes: `0` 4-bit and `9` 8-bit through the color table (overlay only), `1` 16-bit, `2` 32-bit, `3` 32-bit with Z | 🟢 |
 | `014` | pixHscale | the main channel's horizontal step, map pixels to a screen pixel, 3.11 (bits 16-29), and where the first pixel starts (0-12) | 🟢 |
 | `080` | border color | Y, Cr, Cb | 🟢 |
 | `084`-`090` | pixel and line counters, line length and frame length | the BIOS sets 3432 ticks of 54 MHz a line and 525 lines (NTSC); software reads the counters to keep time | 🟢 |
@@ -119,6 +119,7 @@ The video output unit (`$41`) composes the picture: a border color, the main cha
 | `128`, `12C` | vidHint, vidVint | where the beam interrupt comes (intsrc bit 31) | 🟢 |
 | `150` | overlay control | pixel doubling (bit 8); a 16-bit overlay's transparency (0-7) | 🟢 |
 | `200` on | color table | 256 colors, one a register: Y, Cr, Cb, transparency | 🟢 |
+| `300`-`348` | the sub-picture unit | see [below](#dvd-sub-pictures) | 🟢 |
 
 **The DMA controller** takes four commands to a packet, one per long. With bit 31 clear, a long writes a register: with bit 30 set, one of the controller's own (number in bits 24-29); with it clear, one of a channel's (channel in bits 28-29, register in 24-27, data in 0-23). Channel 0 feeds the main channel and channel 1 the overlay. The BIOS rewrites them every field from its video interrupt. Longs with bits 27-30 set are commands for the motion compensation unit (see [MPEG video](#mpeg-video)). Any other long with bit 31 set asks for an answer: the NUON kernel sends `E0000000`, which MAME takes to read the controller's register `20` and answers with its value; what the kernel does with it is not known.
 
@@ -127,8 +128,8 @@ The video output unit (`$41`) composes the picture: a border color, the main cha
 | `0` | the map's base, in 128-byte units | 🟢 |
 | `8` | bits 0-9: the map's width in tiles, or in clusters with the cluster bit; bits 16-19 `F`. The logo and start-up screen code also sets bit 14 | 🟢 |
 | `9` | bits 7-10: the pixel type, numbered as in an MPE's pixel DMA (`1` 4-bit, `2` 16-bit, `3` 8-bit, `4` 32-bit, `5` and `6` with Z, `8` 16-bit); bit 14: the map is in clusters; bits 20-21: map lines to a field line (2 for a map of whole frames, 1 for a map of one field) | 🟢 |
-| `A` | lines to fetch for a field; the BIOS sets bit 12 on the second field of a frame map | 🟡 |
-| `B` | pixels to fetch for a line | 🟡 |
+| `A` | where the fetch is: bits 12-23 the map line. The BIOS sets bit 12 on the second field of a frame map; the player's presentation engine, showing the DVD-Video test disc's pictures (below), writes it in every line with the frame line the next line shows (both fields' lines in turn), so a field of 240 lines shows all 480 of the frame | 🟡 |
+| `B` | pixels to fetch for a line; for the sub-picture channels, bits 14-17 move the start on in 16-byte units | 🟡 |
 | `C` | `0` or `2000`, alternating by field for some maps | ⚪ |
 | `D` | the vertical step, 1.14 | 🟢 |
 
@@ -154,6 +155,35 @@ How the BIOS's `_VidSetup` sets the main channel for each kind of map, from a te
 
 Bits 14 and 15 of dmaflags make no difference. The logo itself (`16C907`, mode 2) and the player's start-up screen (`20EA07`) are set by other code, which also sets bits 13 and 17-18 of register 9; what those do is not known.
 
+
+#### DVD sub-pictures
+
+The sub-picture unit draws a DVD sub-picture (subtitles, menu buttons) between the main channel and the overlay. It decodes the sub-picture's run-length coded pixels (2 bits a pixel, coded as in a DVD's sub-picture units) itself; the player's presentation engine only points it at the data, field by field. Channel 2 of the DMA controller fetches the pixel data, channel 3 the highlight commands. In each field the engine writes, at the sub-picture's first line:
+
+| Register | What it holds | |
+|---|---|---|
+| `300` subCtrl | bits 0-3: the color table's upper bits (the engine sets `F`, entries `F0`-`FF`, where it puts the program chain's 16 colors); 4-8: data bytes to skip at the start of the field; 9-13: command bytes to skip; bit 14: transparency from the color table rather than the contrast | 🟢 (bit 14 not seen) |
+| `304`, `308` | the window's first and last tick, as the main channel's (first pixel `21F` + 4 a pixel; the last is the start + 4 a pixel - 3) | 🟢 |
+| `30C`, `310` | the window's first line of the field and the line after the last, as the main channel's | 🟢 |
+| `314` | commands for each highlight line | 🟢 |
+| `328`, `32C` | the highlight's first line and the line after the last; `106`/`107` when there is none | 🟢 |
+| `330`, `334` | the four pixel values' colors (low 4 bits of a color table entry) and contrasts (0 transparent to `F` opaque), a byte each; mode 2 writes them 4 bits each | 🟢 |
+| `340` | written once the field is set up | ⚪ |
+| `348` | bit 0 holds the unit in reset; the BIOS sets and clears it at the start of every field | 🟢 |
+
+A field's data starts at channel 2's base (register 0, 128-byte units), plus register `B` bits 14-17 in 16-byte units, plus subCtrl's skip in bytes: on the menu test disc `4018C200` + 4 for the top field (the 4 bytes skipped are the sub-picture unit's header) and + `E` × 16 + 12 for the bottom. Each line of data starts on a byte.
+
+A highlight command is 6 bytes: the first pixel it applies to (bits 32-41, counted from the picture's left edge), then the colors of pixel values 3 to 0 (4 bits each), then their contrasts. In every line of the highlight the unit starts with `330` and `334` and changes to each command's colors at its pixel. The engine keeps a button's two commands (its left edge, with the selected colors, and the pixel after its right edge, with the normal ones) in the last 16 bytes of the sub-picture's buffer and points channel 3 at them.
+
+The player sets the registers for each field during that field, and the highlight's at the highlight's first line, so MAME draws each field of the sub-picture as the field ends. Seen on a DVD-Video test disc made with `dvdauthor` and `spumux` (a two-button menu outlined by its sub-picture, two titles with subtitles):
+
+| The menu, its first button highlighted | A subtitle |
+|---|---|
+| ![The menu test disc's menu in MAME](images/n501u-dvd-menu.png) | ![A subtitle over the first title](images/n501u-dvd-subtitle.png) |
+
+Before register `A` was followed line by line, the menu's picture showed its top half doubled (the highlight was already right):
+
+![The menu with its top half doubled](images/n501u-dvd-menu-before.png)
 
 ### Audio output
 
