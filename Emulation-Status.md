@@ -1,6 +1,6 @@
 What MAME's NUON emulation does not do yet, in the order we plan to work on it. Each item says what needs it and how we expect to find out how the hardware behaves. Status: 📝 not started · 🟡 partly done · 🔴 needs new hardware work · 🟢 done.
 
-Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sampler (intro, menu, the player's strobe), VM Labs' Chomp sample (quickload), the player's own menus with the remote, the other discs in the software list ([below](#discs)), and the nuon-probe bench (815 of 850 tests match an N501).
+Tried so far in MAME: Tempest 3000 (boots, plays, music), Ballistic, Merlin Racing, Space Invaders XL and Iron Soldier 3 played with scripted input ([below](#played-with-scripted-input)), the Interactive Sampler (intro, menu, the player's strobe), VM Labs' Chomp sample (quickload), the player's own menus with the remote, the other discs in the software list ([below](#discs)), and the nuon-probe bench (815 of 850 tests match an N501).
 
 ## Order of work
 
@@ -8,7 +8,7 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 |---|---|---|---|---|
 | 1 | Front panel Play and Stop codes | Taken to be the remote's `0F` and `0E`; the other buttons are read (they send the remote's codes, and Screen Fit `3F` is in MAME) | Not readable from the HAL's queue: at the debug monitor each makes the player reload the disc, which empties it. A stub that keeps the queue across the reload, or a logic analyser on Sally's lines, would show them | 🟡 assumed |
 | 2 | Run every disc in the software list | Six of the eight have been tried ([below](#discs)); all get to their titles or introductions | Boot each CHD to its title and into play; note the first thing that goes wrong. Left: Jjanggu 3 and the Toshiba sampler (CHDs too big for the free disk space just now) | 🟡 |
-| 3 | Comparison harness with Nuance | A second emulator runs the whole library; where the two disagree is where to look | Done for the probe: nuon-probe's `emu-compare` puts MAME and Nuance next to the player test by test (no test Nuance gets right is wrong in MAME; both miss the same `mpectl` bits). Left: discs, where MAME boots the real BIOS first (35-75 s) and Nuance starts the game at once, so pictures must be lined up from the game's start; Ballistic's title is clean in Nuance | 🟡 |
+| 3 | Comparison harness with Nuance | A second emulator runs the whole library; where the two disagree is where to look | Done for the probe: nuon-probe's `emu-compare` puts MAME and Nuance next to the player test by test (no test Nuance gets right is wrong in MAME; both miss the same `mpectl` bits). Discs: MAME plays nuance-cli's input scripts, each press at the moment that lines up with Nuance's frame, found by matching small signatures of the frames before the first press (MAME boots the real BIOS first, 40-70 s, and Nuance starts the game at once); see [below](#played-with-scripted-input). Left: making it a tool others can run, and comparing the sound | 🟡 |
 | 4 | The video sub-picture unit | DVD subtitles and menu highlights, which the enhanced movies and the Sampler's DVD menus use | VM Labs' manual; what the player's presentation engine writes; compare with the player's picture | 📝 |
 | 5 | The triple and double buffer video modes (4-8), MPEG chroma interpolation (modes 17 and 19), MPEG-1 display (mode 20), video filtering, the exact fetch positions, screen timing from the video registers | Games that use them; the MPEG picture's colour detail | Item 3 shows which; the manual describes them | 📝 |
 | 6 | DMA modes: sparse linear reads and byte/word linear transfers, chained pixel DMA, the triple and double buffer pixel types; pixel DMA timing; the Main Bus DMA debug interrupts (`mdmaotf`, `mdmafinish`, intsrc bits 17 and 19), which an N501's idle MPEs read set | Software that uses them (logged when it does) | The manual, and probe tests on the player | 📝 |
@@ -18,7 +18,7 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 | 10 | CSS in the coded data interface | Encrypted DVDs (decrypted images play) | VM Labs' manual has the registers and the steps | 📝 |
 | 11 | Audio: the surround, centre and S/PDIF outputs, samples written over the Communication Bus, the FIFO, audio input; the AK4382A's set-up | Digital audio out, and exact sound | The manual; the S/PDIF capture on the lab PC | 📝 |
 | 12 | Controllers: several devices on one port, analog controllers and other types, the reset and reframe timing and other devices' answer times (a gamepad's is measured) | Games that use analog controllers | joypad-os's protocol notes; probe tests | 📝 |
-| 13 | Communication Bus units: the debug controller and its watchdog, the ROM bus interface, the external host interface; bus arbitration, and contention from the video and other units | Software that uses them; exact timing | The manual; probe tests | 📝 |
+| 13 | Communication Bus units: the debug controller beyond its MCU reset (done), and its watchdog, the ROM bus interface, the external host interface; bus arbitration, and contention from the video and other units | Software that uses them; exact timing | The manual; probe tests | 📝 |
 | 14 | The serial peripheral bus's slave and clock stretching | Nothing on the N501 uses them so far | The manual | 📝 |
 | 15 | Boot details: the `mpectl` bits MPE 0's boot loader tests, the chip's version number, the Aries 2 bugs that software can see | Exactness | The manual's MMP-L3C bug list; probe tests | 📝 |
 | 16 | MPE save states: writes still on their way are not saved | A state saved between a load and the tick its result lands loses the result | Save them | 📝 |
@@ -28,21 +28,35 @@ Tried so far in MAME: Tempest 3000 (boots, plays, music), the Interactive Sample
 
 ## Discs
 
-Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs only from CHDs, and the player refuses an `.iso`, which MAME opens as a CD), 180 s each, `nuon-dev` at `0f2f1088e5`; run again on 19 December 2026 for 100 s each at `40bf5c8693`, and at `2105732cc9` with Iron Soldier 3 (to 130 s).
+Run on 18 December 2026 from CHDs (`chdman createdvd -hs 2048`; MAME reads DVDs only from CHDs, and the player refuses an `.iso`, which MAME opens as a CD), 180 s each, `nuon-dev` at `0f2f1088e5`; run again on 19 December 2026 for 100 s each at `40bf5c8693`, and at `2105732cc9` with Iron Soldier 3 (to 130 s); then played with scripted input at `77a86cb445` ([below](#played-with-scripted-input)).
 
 ![Iron Soldier 3's title movie in MAME at 90 s](images/n501u-is3-intro.png)
 
 | Disc | What happens | First thing wrong |
 |---|---|---|
-| Tempest 3000 (`tempest3`) | title, attract demo, music | nothing seen |
-| Ballistic (`ballstic`) | title by 60 s, clean since DMA `pending` (below), then its "How to Play" attract screens | nothing seen yet |
-| Merlin Racing (`merlinr`) | title menu ("Password", "Options") and a demo race by 80 s, since the controller timing fix below | nothing seen yet |
-| Space Invaders XL (`spacinvx`) | title, attract mode, the original game's screen | nothing seen yet |
-| Iron Soldier 3 (`is3`) | its introduction movies by 50 s (the NUON logo, Eclipse's logo, the title), since the DMA ready interrupts and the coprocessor flags below | nothing seen yet |
-| Freefall 3050 A.D. (`freefall`) | introduction (the newspaper, "Crime syndicates are taking over") since the track jump fix below | nothing seen yet |
+| Tempest 3000 (`tempest3`) | title, attract demo, music; with input, a game on the first webs and the warp between them | nothing seen; its introduction runs about three times slower than in Nuance (below) |
+| Ballistic (`ballstic`) | title by 60 s, clean since DMA `pending` (below), then its "How to Play" attract screens; with input, Panic Mode | nothing seen yet |
+| Merlin Racing (`merlinr`) | title menu ("Password", "Options") and a demo race by 80 s, since the controller timing fix below; with input, a race on Sunny Farms | nothing seen yet |
+| Space Invaders XL (`spacinvx`) | title, attract mode, the original game's screen; with input, the classic table to game over | nothing seen yet |
+| Iron Soldier 3 (`is3`) | its introduction movies by 50 s (the NUON logo, Eclipse's logo, the title), since the DMA ready interrupts and the coprocessor flags below; with input, the mission select, the briefing film, the loadout and the first mission, since the MCU reset and the 13-bit jump count below | nothing seen yet |
+| Freefall 3050 A.D. (`freefall`) | introduction (the newspaper, "Crime syndicates are taking over") since the track jump fix below; it runs past 300 s | START during the introduction ends it, then the screen stays black: the game reads 455 blocks, which completes, then waits for ever for a value at `+d4ac` to change |
 | Jjanggu 3 (`jm3`), Toshiba sampler (`toshsamp`) | not run yet | |
 
 Main channel set-ups seen, all modes MAME shows: Ballistic 16-bit 360 wide doubled, Merlin 32-bit 360 wide, Space Invaders XL 32-bit 272 wide scaled. The only DMA these games ask for that MAME did not do is the HAL's sparse write at start-up (done now); none uses chained or other pixel DMA modes after the title.
+
+### Played with scripted input
+
+On 19 December 2026 each disc was played with the same input in MAME and in Nuance (`nuance-cli --script`, at `e1f1e44`). The scripts are written for Nuance, in its frames (60 a second from the game's start); MAME presses each button at the MAME time that lines up with that frame. That time was found from a first run with no input, by matching 32x24 grey signatures of MAME's frames with Nuance's over the stretch before the first press. MAME's time at the game's start: Tempest 3000 39.2 s, Merlin Racing 45.7 s, Iron Soldier 3 46.2 s, Space Invaders XL 49.7 s, Ballistic 69.7 s.
+
+![Iron Soldier 3's first mission in MAME, 136 s after the game's start](images/n501u-is3-mission.png)
+
+What the comparison showed:
+
+- **Iron Soldier 3**: its movies had green and magenta macroblocks in MAME, and the game stopped on a black screen after the briefing. Both are fixed (the MCU reset and the jump count below). In its first mission MAME draws the ground, the buildings and the sky; Nuance draws the cockpit over a plain blue view. MAME gets to each screen later than Nuance, about 10 s by the loadout, so its script waits longer there.
+- **Merlin Racing**: the race clock in MAME keeps to emulated time (19.8 s of race in 20 s); in Nuance it runs about a fifth fast (29.1 s in 24 s).
+- **Tempest 3000**: Nuance first shows "your controller configuration has changed" (its own saved settings); MAME, with the player's, shows the NUON logo instead. MAME's introduction then takes about 8 s where Nuance's takes about 2.5 s. The video interrupt is not the cause (the BIOS moves `vidVint` four times a frame, two fields at 60 a second), so it is how fast the game draws; to be measured on the player.
+- **Freefall 3050 A.D.**: Nuance does not play the introduction (it shows "Loading..." and then the title); MAME plays it, and it is long. Skipping it in MAME leaves a black screen (above).
+- **Ballistic** and **Space Invaders XL**: the same screens in the same order; the games then go their own ways with the timing.
 
 ### The coded data interface's answers
 
@@ -56,6 +70,8 @@ Not planned: the SAA7128H video encoder (MAME takes the picture before it), the 
 
 | Item | When |
 |---|---|
+| The drive's jump count is 13 bits (bits 0-12 of the S5L1454's jump command, as its data sheet says), not 11. Iron Soldier 3's seek from its briefing films to sector `301dd` is a sled move of 2398 counts (about 19,100 tracks); MAME moved 2800 tracks, the drive's retries (2048 counts each) did not move at all, and the game waited for the read for ever | 19 December 2026 |
+| The debug controller's MCU soft reset (bit 7 of its control register, Communication Bus unit 68): Iron Soldier 3's movie player sets and clears it before each movie. Without it two macroblocks left from the movie before stayed in the MCU, and each macroblock after them was built from its neighbour's IDCT output: an intra macroblock's values added to a prediction (magenta), a predicted one's small differences written with none (green). The bench is unchanged | 19 December 2026 |
 | The Main and Other Bus DMA ready interrupts (`mdmaready`, `odmaready`, intsrc bits 7 and 9), held while the MPE may write its command pointer; an N501's idle MPEs read both set (nuon-probe's identity tests). Iron Soldier 3's video player on MPE 1 starts each Other Bus transfer from `odmaready`: without it the game read its movie from the disc and the player never fetched it, and the screen stayed black | 19 December 2026 |
 | The coprocessor flags `cf0` and `cf1` are not loaded into `cc`: a pop of `cc` in an interrupt handler on MPE 2 had put back a clear `cf0` while the BDU had data waiting, and Iron Soldier 3's decoder stopped after its first picture. The bench (815/850) and the other six discs are unchanged | 19 December 2026 |
 | Controller answers 86 bus clocks after the command, as measured with a gamepad on an N501 (98 before). MAME's answer to the BIOS's last controller poll landed between its clearing MPE 3's interrupts and emptying the receive buffer when a program starts, which left the receive interrupt set with nothing there and its handler entered for ever: Merlin Racing stopped at the Samsung screen and quickloaded programs hung. Merlin now reaches its title and demo race; the other discs and the bench (815/850) are unchanged | 19 December 2026 |
