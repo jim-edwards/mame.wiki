@@ -29,6 +29,7 @@ Runs so far:
 | 2026-12-15 | 1.12 (link, mirror tests only) | A Main Bus load above 8 MB never finishes; MPE 0 stuck until power-off |
 | 2026-12-15 | 1.13 (link, DMA tests only) | DMA time to the tick: a fixed cost plus about a tick a long, with jumps that depend on more than the length |
 | 2026-12-15 | 1.13 (link) | All 916 results. A cache miss costs the same at any SDRAM distance; DMA times move between runs |
+| 2026-12-21 | 1.13 (link, pixel DMA timing tests only) | All 52 results. Pixel DMA time to the tick: by the longs the pixels fill in MPE memory, much more with Z |
 
 ## The MPE pipeline
 
@@ -218,6 +219,8 @@ Discs 1.8 to 1.10 wrote blocks with pixel DMA and found where every pixel landed
 - **Z (types 5 and 6):** every tile of pixels has a tile of Zs just before it, so a tile takes 256 bytes. A Z sits where its pixel would, with h1 inverted; a 32-bit Z has its halves swapped for odd x, as its pixel does (found by the MAME bench against run 11's maps). With ZZZ = 7 (pixels only), type 5 takes the MPE side as plain 16-bit pixels, two to a long.
 - **Base:** added to the tiled offset, not ORed: a base 128 or 512 bytes off a 512-byte boundary moved every pixel by that much.
 - **Z compare** works as the manual says.
+- **Z alone (types 0 and 7):** type 0 moves only the Zs of a type 5 map, 16 bits each, and type 7 only those of a type 6 map, 32 bits each, where those types keep them (measured through the debug monitor on 21 December 2026, below).
+- **Triple and double buffer maps (types 9 to 15):** 16-bit pixels with a 16-bit Z, laid out as type 5, but every tile of Zs is followed by a tile of each map's pixels: A, B and C for a triple buffer (512 bytes in all), A and B for a double buffer (384). Type 9 moves map C's pixels with the Zs, 10 map B's, 11 map A's, 12 the Zs alone; 13 moves map B's, 14 map A's, 15 the Zs alone. Read back as another of its maps' types, a map gives that map's pixels with the same Zs (measured the same way).
 - **Checked against:** maps 8, 16, 24, 32, 360 and 720 pixels wide, blocks up to 32 × 16, and blocks at x = 704 and y = 56-63.
 
 ## Caches and memory
@@ -352,6 +355,41 @@ The full 1.13 run repeated these. Most lengths came out within a few ticks, but 
 
 Back to back, a transfer costs about 2 ticks a long on either bus, against 1.0 to 1.7 for one alone, so the bus stays busy for a while after the MPE sees a transfer done.
 
+### Pixel DMA timing 🟢
+
+The pixtick tests time a pixel transfer as the 1.13 DMA tests time a linear one: one transfer into a 64-wide map, `mdmactl` sampled every tick, eight times (21 December 2026; the full table is in nuon-probe's [run 16 report](https://github.com/jim-edwards/nuon-probe/blob/disc-v1.4/docs/results/2026-12-21-n501-run16-pixtick.md)). Ticks per transfer:
+
+| Pixels (type) | Longs in MPE memory | Read | Write |
+|---|---|---|---|
+| 1 (32-bit) | 1 | 30.5 | 17.2 |
+| 8 (32-bit) | 8 | 40.1 | 22.2 |
+| 32 (32-bit) | 32 | 58.5 | 45.6 |
+| 64 (16-bit) | 32 | 59.0 | 45.4 |
+| 64 (32-bit) | 64 | 107.4 | 90.8 |
+| 8 × 8 (32-bit) | 64 | 110.1 | 105.5 |
+| 8 × 8 vertical (32-bit) | 64 | 134.2 | 67.2 |
+| 32 (type 5, with Z) | 32 | 135.8 | 55.2 |
+| 32 (type 6, with Z) | 64 | 291.4 | 123.8 |
+| 64 direct (32-bit) | | | 19.4 |
+
+- The time goes by the longs the pixels fill in MPE memory, whatever the pixel size, and without Z is close to a linear transfer's: writes about 17 ticks and a tick a long, reads about 31 and a tick a long.
+- Moving the Zs too costs about 1.7 ticks a long to write and 4.4 to read.
+- A direct write costs the same at any length. Type 8 (32-bit pixels stored as 16-bit) hardly grows with its length.
+- Blocks of 64 longs vary with their shape, from 67 to 134 ticks.
+
+### DMA modes, through the debug monitor 🟢
+
+Measured on 21 December 2026 through the debug monitor, with test programs on MPE 3 that issue Main Bus DMA themselves and read SDRAM back only by DMA:
+
+- **Sparse reads** gather what sparse writes scatter: every second, fourth or eighth long, or (modes 3, 5 and 7) every second, fourth or eighth halfword, two to a long, from a long or a halfword boundary.
+- **Sparse writes from a halfword that is not a long's:** every eighth halfword (mode 7) is written as it should be; every second or fourth (modes 3 and 5) wrote nothing in the 256 bytes around it. The HAL's are all from a long.
+- **Byte and word mode** (mode 1, UL in bits 4-3): one halfword (UL 3), the first byte (bits 15-8, UL 2) or the second (bits 7-0, UL 1) moves between the bus and the top half of a long in MPE memory, in the same place in it as on the bus. A read clears the rest of the long. A read of 3 from a long boundary read three successive halfwords into the same long, which held the last.
+- **A byte or word mode read from a halfword that is not a long's locks the player up**: the program never finishes, its own time-out never fires, and the debug stub stops answering. It took a power cycle, three times.
+- **Chained pixel DMA** (flag bit 29): after the command, each long gives a block's x (with V, y) in bits 10-0, its width in 25-16, and in 15-14 whether it is a line below the last block's start (`0`), level with it (`1`) or above it (`2`); the chain ends at a long with bit 30 set. Every block is as tall as the command's (with V, as wide). A long with bit 31 set (PLAST) does not end it.
+- **A pixel read that ends inside a long** clears the rest of it.
+- **The done counters** in `mdmactl`: bits 31-24 count Main Bus writes finished and 23-16 reads, from 0 to `1D`, then `FE` (overflow); counted down past 0 they read `FF` (underflow). They count whether enabled or not. Bit 11 reads set while the write count holds a count from 1 to `1D`, bit 10 the same for reads, bit 9 while the counters are enabled. Writing bits 9 and 8 together empties both counts and enables; bit 8 alone disables; 11 and 10 count down. A pixel write counts as a write.
+- **`intsrc` bits 17 and 19** (`mdmaotf` and `mdmafinish`) read set at every look, and clearing them changes nothing. Bit 20 (`iicperiph`) read set too.
+
 ### DMA with two MPEs 🟢
 
 MPE 1's 64-long reads, in ticks each, while MPE 2 runs 64-long reads back to back:
@@ -379,7 +417,7 @@ Ballistic's picture decoders on MPEs 1 and 2 write commands as fast as `pending`
 
 Measured on 18 December 2026 through the debug monitor:
 
-- **`commrecv` in `intsrc` is an edge.** MPE 2, interrupts off, got a packet from MPE 3, cleared `intsrc` bit 4 with the packet still in its receive buffer, and read `intsrc` again one tick and five ticks later: the bit stayed clear. MAME does the same. (The manual says the bits are set "when the corresponding hardware interrupt signal is high", which reads like a level; it is not.) With the packet there, `intsrc` was `000A0290`: bits 7 and 9 (the DMA ready interrupts) and 17 and 19 (Main Bus DMA debug interrupts) were set too, which MAME does not set.
+- **`commrecv` in `intsrc` is an edge.** MPE 2, interrupts off, got a packet from MPE 3, cleared `intsrc` bit 4 with the packet still in its receive buffer, and read `intsrc` again one tick and five ticks later: the bit stayed clear. MAME does the same. (The manual says the bits are set "when the corresponding hardware interrupt signal is high", which reads like a level; it is not.) With the packet there, `intsrc` was `000A0290`: bits 7 and 9 (the DMA ready interrupts) and 17 and 19 (Main Bus DMA debug interrupts) were set too, which MAME did not set then and does now.
 - **Reading the receive buffer does not clear `commrecv` in `intsrc` either**: with the bit set and the packet there, a `ld_v commrecv` left it set.
 - **The coded data interface answers reads of its configuration (info `80`) but not writes (info `90`)**, whatever the value written.
 

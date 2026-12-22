@@ -111,7 +111,7 @@ The video output unit (`$41`) composes the picture: a border color, the main cha
 
 | Register | Name | What MAME uses | |
 |---|---|---|---|
-| `000` | vidCtrl | main channel mode (bits 0-4) and on (7); overlay on (15) and mode (16-20); sub-picture on (24); the high bits of a 4-bit color (25-28). Modes: `0` 4-bit and `9` 8-bit through the color table (overlay only), `1` 16-bit, `2` 32-bit, `3` 32-bit with Z | 🟢 |
+| `000` | vidCtrl | main channel mode (bits 0-4) and on (7); overlay on (15) and mode (16-20); sub-picture on (24); the high bits of a 4-bit color (25-28). Modes: `0` 4-bit and `9` 8-bit through the color table (overlay only), `1` 16-bit, `2` 32-bit, `3` 32-bit with Z, `4`-`8` one map of a triple or double buffer map. MAME takes the pixels' layout from the DMA channel's pixel type in every mode, which picks the map too (the BIOS shows the buffer types in mode 1); whether modes 4-8 choose the map themselves is not checked | 🟢 |
 | `014` | pixHscale | the main channel's horizontal step, map pixels to a screen pixel, 3.11 (bits 16-29), and where the first pixel starts (0-12) | 🟢 |
 | `080` | border color | Y, Cr, Cb | 🟢 |
 | `084`-`090` | pixel and line counters, line length and frame length | the BIOS sets 3432 ticks of 54 MHz a line and 525 lines (NTSC); software reads the counters to keep time | 🟢 |
@@ -127,7 +127,7 @@ The video output unit (`$41`) composes the picture: a border color, the main cha
 |---|---|---|
 | `0` | the map's base, in 128-byte units | 🟢 |
 | `8` | bits 0-9: the map's width in tiles, or in clusters with the cluster bit; bits 13-15: the vertical filter (`0` none, `2` the 2-tap filter, `7` the 4-tap filter; [below](#vertical-filters)); bits 16-19 `F` (`7` for the BIOS's MPEG frames) | 🟢 |
-| `9` | bits 7-10: the pixel type, numbered as in an MPE's pixel DMA (`1` 4-bit, `2` 16-bit, `3` 8-bit, `4` 32-bit, `5` and `6` with Z, `8` 16-bit); bit 14: the map is in clusters; bits 20-21: map lines to a field line (2 for a map of whole frames, 1 for a map of one field) | 🟢 |
+| `9` | bits 7-10: the pixel type, numbered as in an MPE's pixel DMA (`1` 4-bit, `2` 16-bit, `3` 8-bit, `4` 32-bit, `5` and `6` with Z, `8` 16-bit, `9`-`11` maps C, B and A of a triple buffer map, `13` and `14` maps B and A of a double buffer map; see [Hardware Tests](Hardware-Tests#pixel-dma-lays-pixel-maps-out-in-tiles-)); bit 14: the map is in clusters; bits 20-21: map lines to a field line (2 for a map of whole frames, 1 for a map of one field) | 🟢 |
 | `A` | where the fetch is: bits 12-23 the map line, bits 0-11 the lines to fetch (`F0`, 240). The BIOS sets the line to 1 on the second field of a frame map, 0 otherwise; the player's presentation engine, showing the DVD-Video test disc's pictures (below), writes it in every line with the frame line the next line shows (both fields' lines in turn), so a field of 240 lines shows all 480 of the frame | 🟡 |
 | `B` | pixels to fetch for a line; for the sub-picture channels, bits 14-17 move the start on in 16-byte units | 🟡 |
 | `C` | the fraction of a line the fetch starts at, 1.14: the BIOS sets `0` for a field map's first field and `2000` (1/2) for its second, and `2000` for both fields of a frame map; with vertical scaling it centres the picture (Merlin Racing's race `2011`, Space Invaders XL `22BD`). Bit 14 is set for MPEG frames (`4000`, `5000`), and is not taken to move the fetch | 🟡 |
