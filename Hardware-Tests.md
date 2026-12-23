@@ -30,6 +30,7 @@ Runs so far:
 | 2026-12-15 | 1.13 (link, DMA tests only) | DMA time to the tick: a fixed cost plus about a tick a long, with jumps that depend on more than the length |
 | 2026-12-15 | 1.13 (link) | All 916 results. A cache miss costs the same at any SDRAM distance; DMA times move between runs |
 | 2026-12-21 | 1.13 (link, pixel DMA timing tests only) | All 52 results. Pixel DMA time to the tick: by the longs the pixels fill in MPE memory, much more with Z |
+| 2026-12-23 | 1.14 (link, cache miss tests only) | All results. What a miss costs and what comes after it; the display's fetches hold misses up; SDRAM's open row |
 
 ## The MPE pipeline
 
@@ -327,7 +328,23 @@ From MPE 0, ticks per load: each load is an `ld_s` and an `add` that steps the a
 
 Every load at stride 32 or more misses: about 50 ticks on the Main Bus and 76 on the System Bus, against 2 for a hit. At stride 4 one load in eight misses, so a block is 32 bytes. Local data RAM takes the plain two ticks at every stride.
 
-Disc 1.13 cycled loads over four lines from 2 KB to 1 MB apart, so every load missed: 49.5 to 53 ticks on the Main Bus and 75.6 to 77 on the System Bus, with no pattern in the distance. So a miss does not pay extra for opening another SDRAM row. The same sweep varies by up to 5% between runs.
+Disc 1.13 cycled loads over four lines from 2 KB to 1 MB apart, so every load missed: 49.5 to 53 ticks on the Main Bus and 75.6 to 77 on the System Bus, with no pattern in the distance. Every one of those distances is more than an SDRAM row (1 KB, below), so each miss opened another. The same sweep varies by up to 5% between runs: that is the display (below).
+
+### What a miss costs, and the display's share of the bus 🟢
+
+Disc 1.14's `missgap`, `vidbus` and `sdrow` tests ([run 17](https://github.com/jim-edwards/nuon-probe/blob/disc-v1.4/docs/results/2026-12-23-n501-run17-cache.md)) time misses one at a time from MPE 0, each on lines it has not touched before.
+
+- **A miss holds the MPE until its whole line is in**: every nop put between it and the next access adds a tick. A load that misses alone takes 94 ticks of a step that a hit takes 49 of (most of both is the counter's read).
+- **What comes after it costs what it would anyway**: a hit in the same line (any word), in another line, or in another line of the same set, and a second miss, even in the very next packet.
+- **A dirty line is written back first**: about 14 ticks more for a 32-byte line.
+- **The display holds misses up.** With the VDG's channels turned off (vidCtrl, which the debug monitor leaves at `182`: the main channel on, 16-bit pixels), each of 24 misses took exactly 94 ticks, and 64 misses in a row 3230 ticks. With the picture on, a third of the misses waited 1 to 22 ticks more and the 64 took 3341. Misses only wait while a line is displayed: the trace tests' stamps show none in horizontal blanking, and hits never wait. This is most of what changes from run to run, and all of what made `replace_*` slower than MAME.
+- **Main Bus SDRAM keeps one row open**, the 1 KB row read last, and a miss in it is 3 ticks quicker. With the display off, ticks per miss for fresh lines at each stride:
+
+| Stride | 32 | 64 | 128 | 256 | 512 | 1 KB | 2 KB | 4 KB |
+|---|---|---|---|---|---|---|---|---|
+| ticks per miss | 48.9 | 48.6 | 49.0 | 49.1 | 49.9 | 51.4 | 51.4 | 51.4 |
+
+Two streams of lines in turn never gain, from 2 KB to 1 MB apart, so it is one row in all, not one a bank. The row stays open however long the bus is idle (1100 ticks tried), but the display's fetches close it: with the picture on, a line read 250 ticks before never made a miss quicker.
 
 ### DMA 🟢
 
@@ -490,28 +507,28 @@ The boot code copies the BIOS from flash `F0006060` to `80785000`. The RAM dump 
 
 nuon-probe's `mame-bench` command runs the link build's tests on the MPEs of MAME's `n501` machine, the way the probe runs them on the player, and compares every value with run 12. A timed test is compared by the cycles per packet it works out from its counter stamps, within 2%, not by the raw stamps, which depend on when it ran. DMA tests are compared within 12%, since the player's own DMA times vary that much between runs. What one test leaves for the next (`cc_at_start`, a vector element `ld_p` does not write) is set aside.
 
-Latest full run, 15 December 2026, against `nuon-dev` with every instruction, the Communication Bus with the video counters on it, Main Bus, Other Bus and pixel DMA, MPE 0's data and instruction caches, interrupts, the Communication Bus's timing and DMA timing, with the MPEs run in step and the tests that need a partner MPE included: 850 tests compared, in 4.5 seconds. Dumps are checked by CRC; cache tests start from the tags and way pointer the player recorded when it began them.
+Latest full run, 23 December 2026, against `nuon-dev` with every instruction, the Communication Bus with the video counters on it, Main Bus, Other Bus and pixel DMA, MPE 0's data and instruction caches, interrupts, the Communication Bus's timing and DMA timing, with the MPEs run in step and the tests that need a partner MPE included: 850 tests compared. Dumps are checked by CRC; cache tests start from the tags and way pointer the player recorded when it began them, and the display is on as the debug monitor had it (vidCtrl `182`).
 
 | | Tests |
 |---|---|
-| Every value matches the player | 814 |
-| Values differ | 35 |
+| Every value matches the player | 819 |
+| Values differ | 30 |
 | No timing figures | 1 |
 
 | Group | Match | Left over, and why |
 |---|---|---|
-| T0 identity | 1 of 5 | `mpectl` bits the BIOS sets, `intsrc`, the video unit's configuration registers |
+| T0 identity | 2 of 5 | `mpectl` bits the BIOS sets, the video unit's configuration registers |
 | T1 time base | 3 of 3 | |
 | T2 instructions | 216 of 216 | |
 | T3 hazards | 306 of 306 | |
-| T4 memory | 118 of 139 | SDRAM timing past a fixed miss cost (long strides, `replace_*`), and `trace_*`, which record raw counter stamps |
+| T4 memory | 122 of 139 | loops of cache misses with the display on, 2-12% quicker in MAME: the display's fetches hold misses up on the player, which MAME does not do yet (with the display off the same loops match within 1%) |
 | T5 DMA | 23 of 25 | 16-long Main Bus reads and writes, where the player's times are not linear in length |
 | T6 Communication Bus | 8 of 8 | |
 | T7 interrupts | 3 of 3 | |
 | T8 results and flags | 81 of 81 | |
 | T9 dumps | 55 of 64 | control register dumps, which hold live pipeline state and BIOS values; the second half of `irom_dma`, which is what MPE 0's data cache left in the buffer |
 
-Every data cache tag test matches, and with the manual's search rule (a tick per way past the one last used) and a miss cost of 46 ticks from Main Bus SDRAM and 72 from the System Bus, so do the load cost tests up to 128-byte strides.
+Every data cache tag and trace test matches (a trace is compared by which loads missed, its median hit and its quickest miss). With the manual's search rule (a tick per way past the one last used), a miss of 45 ticks from Main Bus SDRAM and 72 from the System Bus, 3 fewer from the open row and 14 more to write a dirty line back, so do the tests of disc 1.14 with the display off.
 
 All 46 pixel DMA and pixel map tests match, so MAME lays pixel maps out exactly as the player does.
 
