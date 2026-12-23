@@ -275,17 +275,34 @@ The BDU's Communication Bus packets have a command in bits 0-2 of the first long
 | 11 | pixel mode instead of MCU mode | ⚪ not seen |
 | 10 | the macroblock's last command | 🟢 |
 | 9 | manual length | ⚪ not seen |
-| 7-8 | passed to the MCU | ⚪ not seen |
-| 6 | 4:3 scaling on a write | ⚪ not seen |
+| 7-8 | passed to the MCU; no effect on a write | 🟢 |
+| 6 | 4:3 scaling on a write: only the first 12 lines are stored (below) | 🟢 |
 | 5 | average with the prediction held (bidirectional) | 🟢 |
 | 3-4 | `0` Y, `1` Cr, `3` Cb | 🟢 |
-| 0-2 | `0`-`1` 16 × 16 frame, `2`-`3` 16 × 16 field, `4`-`7` 16 × 8 field; with `6` and `7` bit 0 picks the macroblock's odd lines | 🟢 |
+| 0-2 | `0`-`1` 16 × 16 frame, `2`-`3` 16 × 16 field, `4`-`7` 16 × 8 field; with `6` and `7` bit 0 picks the macroblock's odd lines; `4` and `5` write the macroblock's first eight Y pixels on every line, in every component | 🟢 |
 
-X and Y are in half pixels, of chroma for the chroma commands; for field transfers Y counts half lines of the frame, and bit 7 of the address picks the bottom field. A frame is a map of Y, a byte a pixel, and a map of Cr, Cb pairs at half the resolution each way, both raster maps with lines of the width × 16 bytes. The first frame the Sampler decodes is at `4071C000`, with its chroma `54600` (720 × 480) after its Y. MAME takes the maps to be in raster order, not in the tiles of other pixel maps: the player itself reads frames back as raster maps for its multi-picture strobe, which comes out right.
+X and Y are in half pixels, of chroma for the chroma commands; for field transfers Y counts half lines of the frame, and bit 7 of the address picks the bottom field. The player's decoder sends a macroblock's commands as one batch (DMA bit 30 on all but the last). The first frame the Sampler decodes is at `4071C000`, with its chroma `54600` (720 × 480) after its Y.
 
-The MCU interrupts every MPE when a macroblock's IDCT is in its RAM (mcudctdone, bit 23) and after a macroblock's last command (mcumbdone, bit 24). The player's decoder uses them in turn: on mcudctdone it sends the macroblock's prediction reads as a batch, the last one marked; on mcumbdone it sends the writes. An intra macroblock has writes only, and the decoder waits for Main Bus DMA to finish instead. A frame macroblock predicted by fields is written as two 16 × 8 halves, its even lines to the top field (`6`) and its odd lines to the bottom one (`7`, with address bit 7 set).
+**How a frame is laid out** 🟢: a map of Y, a byte a pixel, and a map of Cr and Cb, a byte each, at half the resolution each way, both a macroblock at a time: macroblock (mx, my) of a map w macroblocks wide is number my × w + mx, its Y at 256 × that from the map's start and its chroma at 128 × that. Inside a macroblock, for pixel (x, y) of it, the byte address bits are:
 
-The MCU's RAM, 192 locations, is reached by commands in DMA controller packets (bits 25-31): `3C` writes two IDCT values (for software IDCT), `3D`/`3E` write a location's high and low halves, `78`/`79` test and set or clear a location's semaphore bits (its low byte), `7A`/`7B` the same for the semaphore register, and `7F` reads a location.
+| Bit | Y (16 × 16) | Cr, Cb (8 × 8) |
+|---|---|---|
+| 0 | x0 | x0 |
+| 1 | x1 ⊕ x2 | x1 ⊕ x2 |
+| 2 | y0 ⊕ y1 ⊕ y2, inverted in odd macroblock columns | y1 ⊕ y2, inverted for Cr |
+| 3 | y1 | y1 |
+| 4 | x2 | x2 |
+| 5 | y2 | y2 |
+| 6 | x3 | y0 |
+| 7 | y3 | |
+
+Measured on the player by a test program that loads IDCT values into the MCU with `3C` commands (each value its own), writes macroblocks with motion predictor DMA and reads the maps back, for maps 2, 3, 4, 5 and 45 macroblocks wide. MAME lays frames out this way and shows them the same way; what it decodes looks just as it did with raster maps (the Sampler's intro, menu and strobe are pixel for pixel the same), since the decoder and the video unit agree on the layout.
+
+The MCU's RAM holds pixels: a location is four of them, and a motion predictor write copies a macroblock's 96 locations out in this order (64 for Y, 16 each for Cr and Cb), as `3D`/`3E` wrote them. A 4:3 scaled write stores the first 12 lines and leaves the last four lines' locations for the next write, which stores them in place of its own. Pixel mode wrote nothing to the map from an intra macroblock.
+
+The MCU interrupts every MPE when a macroblock's IDCT is in its RAM (mcudctdone, bit 23) and after a macroblock's last command (mcumbdone, bit 24); on the player mcumbdone came after the last prediction read, not after the last write. The player's decoder uses them in turn: on mcudctdone it sends the macroblock's prediction reads as a batch, the last one marked; on mcumbdone it sends the writes. An intra macroblock has writes only, and the decoder waits for Main Bus DMA to finish instead. A frame macroblock predicted by fields is written as two 16 × 8 halves, its even lines to the top field (`6`) and its odd lines to the bottom one (`7`, with address bit 7 set).
+
+The MCU's RAM, 192 locations, is reached by commands in DMA controller packets (bits 25-31): `3C` writes two IDCT values (for software IDCT; each command names its block in bits 11-13, bit 14 starts the block's places over), `3D`/`3E` write a location's high and low halves, `78`/`79` test and set or clear a location's semaphore bits (its low byte), `7A`/`7B` the same for the semaphore register, and `7F` reads a location.
 
 **Showing a frame**: the video output's main channel modes 16-19 show an MPEG frame. DMA channel 0 register 0 is the Y map, register 2 the chroma map and register 8 bits 0-9 the line length in 16-byte units. Modes 16 and 17 are for progressive pictures, 18 and 19 for interlaced ones, whose chroma lines alternate between the fields. Modes 16 and 18 show the nearest chroma line (of the line's own field in 18); 17 and 19 mix the two nearest, as the manual gives them (for 19, its approximation, which weighs every chroma line the same). The discs tried use 16 (Ballistic, Freefall, the Sampler, the DVD test disc) and 18 (Iron Soldier 3).
 
@@ -295,7 +312,7 @@ The Interactive Sampler's program plays its NUON intro and menu through the play
 |---|---|
 | ![The Interactive Sampler's menu, decoded in MAME](images/n501u-sampler-menu.png) | ![The player's multi-picture strobe in MAME](images/n501u-sampler-strobe.png) |
 
-Not emulated yet: chroma interpolation and MPEG-1 doubling (modes 17, 19 and 20), the MCU's pixel mode and scaling, reading the BDU's memories back, and the BDU's and MCU's timing, which are guesses. The strobe picture shows two stray 16 × 16 blocks, at the top left and the bottom right, not yet explained.
+Not emulated yet: MPEG-1 doubling (mode 20), the MCU's pixel mode and scaling, prediction reads after IDCT values from `3C` (on the player they did not build the prediction they do after the BDU's output in MAME), reading the BDU's memories back, and the BDU's timing, which is a guess (a motion predictor write takes about as long as on the player: 10-13 polls of `mdmactl` for Y against MAME's 9, 4-6 for each chroma write against 5-6). The strobe picture shows two stray 16 × 16 blocks, at the top left and the bottom right, not yet explained.
 
 ## MPE local memory
 
