@@ -312,7 +312,7 @@ The Interactive Sampler's program plays its NUON intro and menu through the play
 |---|---|
 | ![The Interactive Sampler's menu, decoded in MAME](images/n501u-sampler-menu.png) | ![The player's multi-picture strobe in MAME](images/n501u-sampler-strobe.png) |
 
-Not emulated yet: MPEG-1 doubling (mode 20), the MCU's pixel mode and scaling, prediction reads after IDCT values from `3C` (on the player they did not build the prediction they do after the BDU's output in MAME), reading the BDU's memories back, and the BDU's timing, which is a guess (a motion predictor write takes about as long as on the player: 10-13 polls of `mdmactl` for Y against MAME's 9, 4-6 for each chroma write against 5-6). The strobe picture shows two stray 16 × 16 blocks, at the top left and the bottom right, not yet explained.
+Not emulated yet: MPEG-1 doubling (mode 20), the MCU's pixel mode and scaling, prediction reads after IDCT values from `3C` (on the player they did not build the prediction they do after the BDU's output in MAME), and reading the BDU's memories back. The BDU's time for a macroblock is measured ([Hardware Tests](Hardware-Tests#the-bdu-takes-the-same-time-for-every-macroblock-)), and a motion predictor write takes about as long as on the player ( 10-13 polls of `mdmactl` for Y against MAME's 9, 4-6 for each chroma write against 5-6). The strobe picture shows two stray 16 × 16 blocks, at the top left and the bottom right, not yet explained.
 
 ## MPE local memory
 

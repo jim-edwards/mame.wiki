@@ -31,6 +31,7 @@ Runs so far:
 | 2026-12-15 | 1.13 (link) | All 916 results. A cache miss costs the same at any SDRAM distance; DMA times move between runs |
 | 2026-12-21 | 1.13 (link, pixel DMA timing tests only) | All 52 results. Pixel DMA time to the tick: by the longs the pixels fill in MPE memory, much more with Z |
 | 2026-12-23 | 1.14 (link, cache miss tests only) | All results. What a miss costs and what comes after it; the display's fetches hold misses up; SDRAM's open row |
+| 2026-12-23 | 1.14 (link, BDU tests only) | All 9 results. The BDU takes the same time for every macroblock |
 
 ## The MPE pipeline
 
@@ -345,6 +346,14 @@ Disc 1.14's `missgap`, `vidbus` and `sdrow` tests ([run 17](https://github.com/j
 | ticks per miss | 48.9 | 48.6 | 49.0 | 49.1 | 49.9 | 51.4 | 51.4 | 51.4 |
 
 Two streams of lines in turn never gain, from 2 KB to 1 MB apart, so it is one row in all, not one a bank. The row stays open however long the bus is idle (1100 ticks tried), but the display's fetches close it: with the picture on, a line read 250 ticks before never made a miss quicker.
+
+### MPEG frames are kept a macroblock at a time 🟢
+
+Test programs run through the debugger (not part of the probe) load IDCT values straight into the MCU with DMA controller command `3C`, write macroblocks into SDRAM with motion predictor DMA and read the maps back. A frame's Y and its chroma are both kept a macroblock at a time, each macroblock's pixels in an order of their own; [N501 Memory Map](N501-Memory-Map#mpeg-video) has the address bits. They also show the shapes, mode bits 7 and 8, 4:3 scaling and pixel mode, and that each `3C` command names its block. MAME's MCU and video unit use this layout, and every write the programs made matches.
+
+### The BDU takes the same time for every macroblock 🟢
+
+The `bdu_*` tests ([run 18](https://github.com/jim-edwards/nuon-probe/blob/disc-v1.4/docs/results/2026-12-23-n501-run18-bdu.md)) have MPE 1 feed one macroblock's block data through VLD DMA and MPE 2 time its decode. From `vldcmd` 5 to `bdumbdone` is 759 ticks, with `cf0` clear all that time, and the IDCT is in the MCU 150 ticks later, whether each block has 0 or 63 coefficients, one block is coded or six, intra or not. The BDU's resets leave what VLD DMA has brought in the bit shifter, and do not stop a decode that is waiting for more data.
 
 ### DMA 🟢
 
