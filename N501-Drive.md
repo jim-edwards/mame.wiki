@@ -346,6 +346,17 @@ In MAME the program does all this, and the NUON reads the disc: Tempest 3000 boo
 
 For a CD, state `03` reads the TOC from subcode Q instead: the program copies each good frame to `1506`-`150F` (the same 10 bytes Sally's request `43` sends to the NUON) and sets `1248` bit 5. Track `00` with ADR 1 is the lead-in's TOC; ADR 5 the multisession pointers.
 
+## Two-layer discs
+
+The enhanced movies are two-layer DVDs (about 8 GB). As MAME has them:
+
+- Layer 1 runs from the outside in (an opposite track path, as is usual): its sector numbers are the complements of layer 0's at the same radius, and its sector IDs have bit 24 set. The physical format information says two layers on opposite paths (byte 2 `31`), the data zone's end on layer 1 and layer 0's end. A disc image does not record where the layer break is, so MAME puts it at half the image, in whole ECC blocks; nothing seen so far depends on where it is.
+- Servo command 02 (`FONcmd`) moves the focus to the layer its bit 15 (`LYRX`) names, keeping the radius. 🟢 (the data sheet's layer jump) The MIC2 program looks at layer 1 as it starts the disc (a jump to it and back at about 10 s), and moves between the layers as the player reads.
+
+![Bedazzled's menu in MAME](images/n501u-bedazzled-menu.png) ![Its film, letterboxed](images/n501u-bedazzled-film.png)
+
+Bedazzled boots, shows "Loading NUON Features", and plays its trailers, film and menus with their NUON effects. Its NUON program and data (`/NUON`) are the last files on the disc, at the end of layer 1, so they come from there. Not checked: the film's crossing of the layer break (about 45 minutes in), and the focus search's peak for two layers (`C3`), which MAME does not make: the program finds a one-layer disc there and learns of the second layer from the control data.
+
 ## The NUON's coded data interface
 
 On the NUON side the sectors arrive at the Aries' coded data interface (CDI), Communication Bus unit `4A` (74). It packs the bytes into 16-byte packets, most significant byte first, and sends them to one MPE. VM Labs' architecture manual documents it, including a section meant for DVD drives that picks out the sectors wanted. The HAL drives it with the packet's info byte:
