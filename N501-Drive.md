@@ -346,6 +346,17 @@ In MAME the program does all this, and the NUON reads the disc: Tempest 3000 boo
 
 For a CD, state `03` reads the TOC from subcode Q instead: the program copies each good frame to `1506`-`150F` (the same 10 bytes Sally's request `43` sends to the NUON) and sets `1248` bit 5. Track `00` with ADR 1 is the lead-in's TOC; ADR 5 the multisession pointers.
 
+The data does not go through the data processor's buffer. On a CD the HAL sets the NUON's coded data interface to I2S mode (configuration `23BFF026`: bit 29, the DVD section bypassed), and the program unmutes the S5L1454's CD output (register `1B` `14` to `10`, bit 2). What comes in is the disc as it is, frame by frame: data sectors whole (2352 bytes) and still scrambled, with each 16-bit word's high byte first (I2S order). The player's CD program on MPE 1 does the CD-ROM decoder's work:
+
+1. it swaps the bytes of each 16-bit word back (`203006D6`);
+2. it looks for the 12-byte sync, `00 FF ... FF 00` (`2030085E`);
+3. it descrambles the header and the data with the CD-ROM scrambler's sequence (from a table at `20100040`), and takes the header's address (`20100E00`, BCD minutes, seconds and frames);
+4. it passes on the sectors from the first one asked for (`20100DFC`) to the last (`20100E04`), and clears its "reading" flag (`20100E98`) there. The flag is set again for each read, and not by MPE 1's own code.
+
+The same program also looks for MPEG start codes (`1BA` packs, `1BB` system headers, `1E0` video, `1C0` audio), for Video CDs. 🟡
+
+In MAME the drive sends each frame's sector while unmuted, 16 bytes at a time as the interface has room. A sector the image holds only the 2048 data bytes of (an ISO image) gets its sync, header (the absolute time, so LBA + 150), EDC and ECC, and is scrambled as it would be on the disc. An audio track's frames go out as they are. The debug monitor's CD-R then boots: the player asks "Play Enhanced Mode", shows the uncertified disc warning, and starts the monitor, which reads its program from the disc.
+
 ## Two-layer discs
 
 The enhanced movies are two-layer DVDs (about 8 GB). As MAME has them:

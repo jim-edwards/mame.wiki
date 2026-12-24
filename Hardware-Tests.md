@@ -32,6 +32,7 @@ Runs so far:
 | 2026-12-21 | 1.13 (link, pixel DMA timing tests only) | All 52 results. Pixel DMA time to the tick: by the longs the pixels fill in MPE memory, much more with Z |
 | 2026-12-23 | 1.14 (link, cache miss tests only) | All results. What a miss costs and what comes after it; the display's fetches hold misses up; SDRAM's open row |
 | 2026-12-23 | 1.14 (link, BDU tests only) | All 9 results. The BDU takes the same time for every macroblock |
+| 2026-12-23 | 1.15 (link, vidmap tests only) | All 5 results. Where in a line the display holds a miss up; a vidCtrl write takes effect at the next field |
 
 ## The MPE pipeline
 
@@ -346,6 +347,24 @@ Disc 1.14's `missgap`, `vidbus` and `sdrow` tests ([run 17](https://github.com/j
 | ticks per miss | 48.9 | 48.6 | 49.0 | 49.1 | 49.9 | 51.4 | 51.4 | 51.4 |
 
 Two streams of lines in turn never gain, from 2 KB to 1 MB apart, so it is one row in all, not one a bank. The row stays open however long the bus is idle (1100 ticks tried), but the display's fetches close it: with the picture on, a line read 250 ticks before never made a miss quicker.
+
+### Where in a line the display holds a miss up 🟢
+
+Disc 1.15's `vidmap` tests ([run 19](https://github.com/jim-edwards/nuon-probe/blob/disc-v1.4/docs/results/2026-12-23-n501-run19-vidmap.md)) make 286 single misses to each quarter of a line. Each miss waits for its target place in the line, and its time is stamped with the line and pixel counters, with the debug monitor's 16-bit picture, 720 pixels wide, on.
+
+- A miss alone takes 101 ticks from stamp to stamp. In horizontal blanking, and on the lines above and below the picture, every miss took that.
+- In the picture's 240 lines of each field, a miss whose stamp is from about pixel tick 516 to 3376 is held up. The hold depends only on where the stamp falls in a round of 64 ticks: the same place gave the same hold on every line.
+
+| Stamp mod 16 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 0 | 1 | 2-3 | 4-7 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| hold, in three rounds of every four | 14 | 8 | 3 | 6 | 5 | 4 | 3 | 2 | 1 | 0 | 0 | 0 |
+| hold, in the fourth (stamp 56-63, then 0-3, mod 64) | 14 | 11 | 6 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2, 1 | 0 |
+
+So the main channel's fetch takes the bus every 16 ticks: four 16-bit pixels, 8 bytes. Over its first 60 ticks or so the holds are larger and irregular. The round starts afresh each line (a line, 3432 ticks, is not a multiple of 16). The first field is the longer: its line 262 is still in the picture.
+
+- **A vidCtrl write takes effect at the next field.** With the display turned off part way through the first field, misses were held up to its end, and from line 263 on never.
+
+MAME's stamp falls 41 ticks before its fill starts. With the table, every MAME miss in the steady part of the line gets the player's hold (744 of 744). Streams of misses, though, are held less on the player than single misses would be: there the bench's sweeps come out 1 to 3 ticks a miss slower in MAME than the player's average, and the player's own time for them goes between two values about 3 ticks apart from run to run.
 
 ### MPEG frames are kept a macroblock at a time 🟢
 
