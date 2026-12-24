@@ -34,6 +34,7 @@ Runs so far:
 | 2026-12-23 | 1.14 (link, BDU tests only) | All 9 results. The BDU takes the same time for every macroblock |
 | 2026-12-23 | 1.15 (link, vidmap tests only) | All 5 results. Where in a line the display holds a miss up; a vidCtrl write takes effect at the next field |
 | 2026-12-24 | 1.16 (link, vidpair tests only) | Both results. Two misses in a row against the display |
+| 2026-12-24 | 1.16 (link, vidstream tests only) | Both results. 4 and 8 misses in a row against the display; something else takes the bus every half millisecond |
 
 ## The MPE pipeline
 
@@ -367,7 +368,9 @@ So the main channel's fetch takes the bus every 16 ticks: four 16-bit pixels, 8 
 
 Two misses in packets one after the other (`vidpair`, [run 20](https://github.com/jim-edwards/nuon-probe/blob/disc-v1.4/docs/results/2026-12-24-n501-run20-vidpair.md)) take 146 ticks in blanking when the second is in the same row, 149 when it is not. In the picture the two take the same time: the display's fetch has closed the row between them every time. They are held as the first would be alone, plus 0 to 3 ticks for the second.
 
-MAME's stamp falls 41 ticks before its fill starts. With the table, every MAME miss in the steady part of the line gets the player's hold (744 of 744), and for two in a row it is within a tick or two of the player at every place. Longer streams of misses, though, are held less on the player than single misses would be: there the bench's sweeps come out 1 to 3 ticks a miss slower in MAME than the player's average, and the player's own time for them goes between two values about 3 ticks apart from run to run.
+Four or eight misses in a row (`vidstream`, [run 21](https://github.com/jim-edwards/nuon-probe/blob/disc-v1.4/docs/results/2026-12-24-n501-run21-vidstream.md)) take 236 and 416 ticks in blanking, and in the picture 242-262 and 433-468, by where the first starts. About every eight lines (half a millisecond), wherever that falls in the line and in vertical blanking too, something else takes the Main Bus for about 200 ticks. It is most likely the BIOS or the debug monitor on MPE 3, which run on while a test does. Run 19's rare single misses held 19-29 ticks were this.
+
+MAME's stamp falls 41 ticks before its fill starts. With the table, every MAME miss in the steady part of the line gets the player's hold (744 of 744), and for two, four or eight in a row it is within about 2 ticks of the player at most places. The bench's long sweeps of misses, though, are held less on the player than single misses would be: there the bench's sweeps come out 1 to 3 ticks a miss slower in MAME than the player's average, and the player's own time for them goes between two values about 3 ticks apart from run to run.
 
 ### MPEG frames are kept a macroblock at a time 🟢
 
