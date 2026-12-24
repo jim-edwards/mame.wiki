@@ -355,7 +355,7 @@ The enhanced movies are two-layer DVDs (about 8 GB). As MAME has them:
 
 ![Bedazzled's menu in MAME](images/n501u-bedazzled-menu.png) ![Its film, letterboxed](images/n501u-bedazzled-film.png)
 
-Bedazzled boots, shows "Loading NUON Features", and plays its trailers, film and menus with their NUON effects. Its NUON program and data (`/NUON`) are the last files on the disc, at the end of layer 1, so they come from there. Not checked: the film's crossing of the layer break (about 45 minutes in), and the focus search's peak for two layers (`C3`), which MAME does not make: the program finds a one-layer disc there and learns of the second layer from the control data.
+Bedazzled boots, shows "Loading NUON Features", and plays its trailers, film and menus with their NUON effects. Its NUON program and data (`/NUON`) are the last files on the disc, at the end of layer 1, so they come from there. Not checked: the film's crossing of the layer break (about 45 minutes in), and the focus search's peak shape for two layers (`C3`), which MAME does not make (how the program comes to use layer 1 without it was not followed).
 
 ## The NUON's coded data interface
 
